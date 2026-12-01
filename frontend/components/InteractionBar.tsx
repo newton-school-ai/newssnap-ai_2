@@ -1,16 +1,24 @@
 /**
- * NewsSnap AI - Interaction Bar Component
- * Anchored action bar featuring Like, Bookmark, Share, and Read Full Story buttons.
+ * NewsSnap AI - Interaction Bar Component (Issue 26 & Issue 28)
+ * Anchored action bar featuring animated LikeButton, Comment trigger,
+ * animated BookmarkButton, native ShareButton, and Read Full Story button.
  */
 
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+
+import LikeButton from './LikeButton';
+import BookmarkButton from './BookmarkButton';
+import ShareButton from './ShareButton';
+import { formatInteractionCount as formatCount } from '../hooks/useInteractions';
 import { colors, typography, spacing, borderRadius } from '../theme';
 
 export interface InteractionBarProps {
   snapId: string;
   articleId: string;
+  title?: string;
+  summary?: string;
   likes: number;
   comments: number;
   shares: number;
@@ -20,19 +28,16 @@ export interface InteractionBarProps {
   onToggleLike: () => void;
   onToggleBookmark: () => void;
   onShare: () => void;
+  onOpenComments?: () => void;
   onReadMore?: () => void;
 }
 
-const formatCount = (count: number): string => {
-  if (!count || count <= 0) return '0';
-  if (count >= 1000) {
-    return `${(count / 1000).toFixed(1)}k`;
-  }
-  return String(count);
-};
-
 export const InteractionBar: React.FC<InteractionBarProps> = ({
+  articleId,
+  title,
+  summary,
   likes,
+  comments,
   shares,
   bookmarks,
   isLiked,
@@ -40,64 +45,45 @@ export const InteractionBar: React.FC<InteractionBarProps> = ({
   onToggleLike,
   onToggleBookmark,
   onShare,
+  onOpenComments,
   onReadMore,
 }) => {
   return (
     <View style={styles.container}>
-      {/* Like Button */}
-      <TouchableOpacity
-        style={styles.actionButton}
+      {/* Animated Like Button with Heart Fill & Haptics */}
+      <LikeButton
+        isLiked={isLiked}
+        count={likes}
         onPress={onToggleLike}
-        activeOpacity={0.7}
-        accessibilityLabel="Like snap"
-      >
-        <Ionicons
-          name={isLiked ? 'heart' : 'heart-outline'}
-          size={24}
-          color={isLiked ? colors.error : colors.textSecondary}
-        />
-        <Text
-          style={[
-            styles.countText,
-            isLiked && { color: colors.error, fontWeight: typography.fontWeights.semiBold },
-          ]}
-        >
-          {formatCount(likes)}
-        </Text>
-      </TouchableOpacity>
+      />
 
-      {/* Bookmark Button */}
+      {/* Comment Sheet Trigger Button */}
       <TouchableOpacity
         style={styles.actionButton}
+        onPress={onOpenComments}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel="Open comments"
+      >
+        <Ionicons name="chatbubble-outline" size={22} color={colors.textSecondary} />
+        <Text style={styles.countText}>{formatCount(comments)}</Text>
+      </TouchableOpacity>
+
+      {/* Animated Bookmark Button with Haptics */}
+      <BookmarkButton
+        isBookmarked={isBookmarked}
+        count={bookmarks}
         onPress={onToggleBookmark}
-        activeOpacity={0.7}
-        accessibilityLabel="Bookmark snap"
-      >
-        <Ionicons
-          name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
-          size={24}
-          color={isBookmarked ? colors.primary : colors.textSecondary}
-        />
-        <Text
-          style={[
-            styles.countText,
-            isBookmarked && { color: colors.primary, fontWeight: typography.fontWeights.semiBold },
-          ]}
-        >
-          {formatCount(bookmarks)}
-        </Text>
-      </TouchableOpacity>
+      />
 
-      {/* Share Button */}
-      <TouchableOpacity
-        style={styles.actionButton}
+      {/* Native Share Button */}
+      <ShareButton
+        articleId={articleId}
+        title={title}
+        summary={summary}
+        count={shares}
         onPress={onShare}
-        activeOpacity={0.7}
-        accessibilityLabel="Share snap"
-      >
-        <Ionicons name="share-social-outline" size={24} color={colors.textSecondary} />
-        <Text style={styles.countText}>{formatCount(shares)}</Text>
-      </TouchableOpacity>
+      />
 
       {/* Read More Button */}
       {onReadMore && (
@@ -120,7 +106,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
@@ -143,7 +129,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.cardAlt,
     paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: borderRadius.full,
     borderWidth: 1,
     borderColor: colors.border,
