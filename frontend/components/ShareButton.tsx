@@ -10,6 +10,7 @@ import {
   Text,
   StyleSheet,
   Animated,
+  Easing,
   Share,
   Alert,
 } from 'react-native';
@@ -39,7 +40,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
   count,
   onPress,
   onShared,
-  size = 24,
+  size = 18,
   showCount = true,
 }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -47,13 +48,15 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
   const animatePress = () => {
     Animated.sequence([
       Animated.timing(scaleAnim, {
-        toValue: 0.85,
+        toValue: 0.94,
         duration: 80,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-      Animated.spring(scaleAnim, {
+      Animated.timing(scaleAnim, {
         toValue: 1,
-        friction: 4,
+        duration: 120,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start();
@@ -72,7 +75,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       const contentParts = [title];
       if (summary) contentParts.push(summary);
       if (url) contentParts.push(url);
-      contentParts.push('Read more on NewsSnap AI');
+      contentParts.push('Read on NewsSnap AI');
 
       const result = await Share.share({
         title,
@@ -105,8 +108,8 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
       accessibilityRole="button"
       accessibilityLabel="Share snap"
     >
-      <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-        <Ionicons name="share-social-outline" size={size} color={colors.textSecondary} />
+      <Animated.View style={[styles.iconBox, { transform: [{ scale: scaleAnim }] }]}>
+        <Ionicons name="share-outline" size={size} color={colors.textSecondary} />
       </Animated.View>
 
       {showCount && (
@@ -120,14 +123,21 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
+  iconBox: {
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   countText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: typography.fontSizes.xs,
     color: colors.textSecondary,
-    marginLeft: 6,
-    fontWeight: typography.fontWeights.medium,
+    marginLeft: spacing.sm,
+    fontWeight: typography.fontWeights.regular,
+    fontVariant: ['tabular-nums'],
   },
 });
 

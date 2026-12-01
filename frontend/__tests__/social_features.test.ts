@@ -55,3 +55,4 @@ describe('Social Features & Interactions Helpers', () => {
     expect(comment.content).toBe('Very informative summary!');
   });
 });
+

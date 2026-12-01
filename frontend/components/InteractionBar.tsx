@@ -1,7 +1,7 @@
 /**
  * NewsSnap AI - Interaction Bar Component (Issue 26 & Issue 28)
- * Anchored action bar featuring animated LikeButton, Comment trigger,
- * animated BookmarkButton, native ShareButton, and Read Full Story button.
+ * Quiet paper chrome with uniform 18px icons, tabular counts,
+ * animated social actions, and a concise Full Story action.
  */
 
 import React from 'react';
@@ -50,51 +50,50 @@ export const InteractionBar: React.FC<InteractionBarProps> = ({
 }) => {
   return (
     <View style={styles.container}>
-      {/* Animated Like Button with Heart Fill & Haptics */}
-      <LikeButton
-        isLiked={isLiked}
-        count={likes}
-        onPress={onToggleLike}
-      />
+      <View style={styles.socialGroup}>
+        <LikeButton
+          isLiked={isLiked}
+          count={likes}
+          onPress={onToggleLike}
+        />
 
-      {/* Comment Sheet Trigger Button */}
-      <TouchableOpacity
-        style={styles.actionButton}
-        onPress={onOpenComments}
-        activeOpacity={0.75}
-        accessibilityRole="button"
-        accessibilityLabel="Open comments"
-      >
-        <Ionicons name="chatbubble-outline" size={22} color={colors.textSecondary} />
-        <Text style={styles.countText}>{formatCount(comments)}</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={onOpenComments}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Open comments"
+        >
+          <View style={styles.iconBox}>
+            <Ionicons name="chatbubble-outline" size={18} color={colors.textSecondary} />
+          </View>
+          <Text style={styles.countText}>{formatCount(comments)}</Text>
+        </TouchableOpacity>
 
-      {/* Animated Bookmark Button with Haptics */}
-      <BookmarkButton
-        isBookmarked={isBookmarked}
-        count={bookmarks}
-        onPress={onToggleBookmark}
-      />
+        <BookmarkButton
+          isBookmarked={isBookmarked}
+          count={bookmarks}
+          onPress={onToggleBookmark}
+        />
 
-      {/* Native Share Button */}
-      <ShareButton
-        articleId={articleId}
-        title={title}
-        summary={summary}
-        count={shares}
-        onPress={onShare}
-      />
+        <ShareButton
+          articleId={articleId}
+          title={title}
+          summary={summary}
+          count={shares}
+          onPress={onShare}
+        />
+      </View>
 
-      {/* Read More Button */}
       {onReadMore && (
         <TouchableOpacity
           style={styles.readMoreButton}
           onPress={onReadMore}
           activeOpacity={0.8}
-          accessibilityLabel="Read full article"
+          accessibilityLabel="Read full story"
         >
-          <Text style={styles.readMoreText}>Full Story</Text>
-          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+          <Text style={styles.readMoreText}>Full story</Text>
+          <Ionicons name="chevron-forward" size={14} color={colors.textPrimary} />
         </TouchableOpacity>
       )}
     </View>
@@ -106,39 +105,51 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
+  },
+  socialGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
+  iconBox: {
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   countText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: typography.fontSizes.xs,
     color: colors.textSecondary,
-    marginLeft: 6,
-    fontWeight: typography.fontWeights.medium,
+    marginLeft: spacing.sm,
+    fontWeight: typography.fontWeights.regular,
+    fontVariant: ['tabular-nums'],
   },
   readMoreButton: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.cardAlt,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: borderRadius.full,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.base,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.divider,
+    gap: spacing.xs,
   },
   readMoreText: {
     fontSize: typography.fontSizes.xs,
-    color: colors.primary,
-    fontWeight: typography.fontWeights.semiBold,
-    marginRight: 2,
+    color: colors.textPrimary,
+    fontWeight: typography.fontWeights.medium,
   },
 });
 

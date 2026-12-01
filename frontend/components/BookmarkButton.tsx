@@ -1,11 +1,11 @@
 /**
  * NewsSnap AI - BookmarkButton Component (Issue 28)
- * - Toggle bookmark state with spring pop & bounce animation
+ * - Toggle bookmark state with subtle pop & settle animation
  * - Triggers haptic feedback on bookmark/unbookmark
  */
 
 import React, { useEffect, useRef } from 'react';
-import { TouchableOpacity, Text, StyleSheet, Animated } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, Animated, Easing, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { triggerHaptic } from '../api/interactions';
@@ -24,7 +24,7 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
   isBookmarked,
   count,
   onPress,
-  size = 24,
+  size = 18,
   showCount = true,
 }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -36,31 +36,32 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
       prevBookmarkedRef.current = isBookmarked;
 
       if (isBookmarked) {
-        // Pop up + spring bounce animation
         Animated.parallel([
           Animated.sequence([
             Animated.timing(translateYAnim, {
-              toValue: -5,
-              duration: 110,
+              toValue: -3,
+              duration: 100,
+              easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
             Animated.spring(translateYAnim, {
               toValue: 0,
-              friction: 4,
-              tension: 140,
+              friction: 6,
+              tension: 160,
               useNativeDriver: true,
             }),
           ]),
           Animated.sequence([
             Animated.spring(scaleAnim, {
-              toValue: 1.32,
-              friction: 3,
-              tension: 160,
+              toValue: 1.18,
+              friction: 6,
+              tension: 180,
               useNativeDriver: true,
             }),
-            Animated.spring(scaleAnim, {
+            Animated.timing(scaleAnim, {
               toValue: 1,
-              friction: 4,
+              duration: 140,
+              easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
           ]),
@@ -68,13 +69,15 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
       } else {
         Animated.sequence([
           Animated.timing(scaleAnim, {
-            toValue: 0.85,
-            duration: 90,
+            toValue: 0.9,
+            duration: 80,
+            easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
-          Animated.spring(scaleAnim, {
+          Animated.timing(scaleAnim, {
             toValue: 1,
-            friction: 5,
+            duration: 120,
+            easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
         ]).start();
@@ -97,9 +100,10 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
       accessibilityState={{ selected: isBookmarked }}
     >
       <Animated.View
-        style={{
-          transform: [{ scale: scaleAnim }, { translateY: translateYAnim }],
-        }}
+        style={[
+          styles.iconBox,
+          { transform: [{ scale: scaleAnim }, { translateY: translateYAnim }] },
+        ]}
       >
         <Ionicons
           name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
@@ -112,7 +116,7 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
         <Text
           style={[
             styles.countText,
-            isBookmarked && { color: colors.primary, fontWeight: typography.fontWeights.semiBold },
+            isBookmarked && { color: colors.textPrimary, fontWeight: typography.fontWeights.medium },
           ]}
         >
           {formatInteractionCount(count)}
@@ -126,14 +130,21 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
+  iconBox: {
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   countText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: typography.fontSizes.xs,
     color: colors.textSecondary,
-    marginLeft: 6,
-    fontWeight: typography.fontWeights.medium,
+    marginLeft: spacing.sm,
+    fontWeight: typography.fontWeights.regular,
+    fontVariant: ['tabular-nums'],
   },
 });
 

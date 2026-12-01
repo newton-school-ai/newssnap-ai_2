@@ -16,6 +16,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Animated,
+  Easing,
   ActivityIndicator,
   TouchableWithoutFeedback,
 } from 'react-native';
@@ -74,15 +75,15 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
 }) => {
   const [inputText, setInputText] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
-  const slideAnim = useRef(new Animated.Value(400)).current;
+  const slideAnim = useRef(new Animated.Value(360)).current;
 
   useEffect(() => {
     if (visible) {
-      slideAnim.setValue(400);
+      slideAnim.setValue(360);
       Animated.spring(slideAnim, {
         toValue: 0,
-        friction: 8,
-        tension: 65,
+        friction: 9,
+        tension: 75,
         useNativeDriver: true,
       }).start();
       onLoadComments();
@@ -95,7 +96,7 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
   const handleSend = async () => {
     const check = validateCommentText(inputText);
     if (!check.valid) {
-      setLocalError(check.error || 'Please enter a comment');
+      setLocalError(check.error || 'Enter a comment');
       return;
     }
     setLocalError(null);
@@ -120,7 +121,7 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
 
         <View style={styles.commentBody}>
           <View style={styles.commentMetaRow}>
-            <Text style={styles.authorName}>{item.user_name || 'Anonymous'}</Text>
+            <Text style={styles.authorName}>{item.user_name || 'Reader'}</Text>
             <Text style={styles.timestamp}>{formatCommentTimestamp(item.created_at)}</Text>
           </View>
           <Text style={styles.commentText}>{item.content || item.text}</Text>
@@ -153,34 +154,28 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Backdrop */}
         <TouchableWithoutFeedback onPress={onClose}>
           <View style={styles.backdrop} />
         </TouchableWithoutFeedback>
 
-        {/* Slide-up Bottom Sheet */}
         <Animated.View
           style={[styles.sheetContainer, { transform: [{ translateY: slideAnim }] }]}
         >
-          {/* Drag Handle Pill */}
           <View style={styles.handleWrapper}>
             <View style={styles.handlePill} />
           </View>
 
-          {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTitleGroup}>
-              <Text style={styles.headerTitle}>Comments</Text>
-              <View style={styles.countBadge}>
-                <Text style={styles.countBadgeText}>{totalCount}</Text>
-              </View>
+              <Text style={styles.headerTitle}>Discussion</Text>
+              <Text style={styles.countMeta}>{totalCount}</Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
               style={styles.closeButton}
               accessibilityLabel="Close comments sheet"
             >
-              <Ionicons name="close" size={22} color={colors.textSecondary} />
+              <Ionicons name="close" size={18} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -197,11 +192,10 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
             </View>
           ) : null}
 
-          {/* Comments List */}
           {isLoading && comments.length === 0 ? (
             <View style={styles.centerState}>
-              <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={styles.stateText}>Loading comments...</Text>
+              <ActivityIndicator size="small" color={colors.textSecondary} />
+              <Text style={styles.stateText}>Loading comments</Text>
             </View>
           ) : (
             <FlatList
@@ -214,7 +208,7 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <View style={styles.centerState}>
-                  <Ionicons name="chatbubbles-outline" size={40} color={colors.textMuted} />
+                  <Ionicons name="chatbubbles-outline" size={32} color={colors.textMuted} />
                   <Text style={styles.emptyTitle}>No comments yet</Text>
                   <Text style={styles.stateText}>Start the conversation below</Text>
                 </View>
@@ -222,7 +216,6 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
             />
           )}
 
-          {/* Input Bar */}
           <View style={styles.inputContainer}>
             <TextInput
               style={styles.textInput}
@@ -231,7 +224,7 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
                 setInputText(val);
                 if (localError) setLocalError(null);
               }}
-              placeholder="Add a thoughtful comment..."
+              placeholder="Write a comment"
               placeholderTextColor={colors.textMuted}
               multiline
               maxLength={1000}
@@ -243,14 +236,14 @@ export const CommentSheet: React.FC<CommentSheetProps> = ({
               style={[styles.sendButton, !canSubmit && styles.sendButtonDisabled]}
               onPress={handleSend}
               disabled={!canSubmit}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Send comment"
+              accessibilityLabel="Post comment"
             >
               {isSubmitting ? (
                 <ActivityIndicator size="small" color={colors.textInverse} />
               ) : (
-                <Ionicons name="send" size={18} color={colors.textInverse} />
+                <Ionicons name="arrow-up" size={18} color={colors.textInverse} />
               )}
             </TouchableOpacity>
           </View>
@@ -267,7 +260,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(24, 22, 19, 0.45)',
   },
   sheetContainer: {
     backgroundColor: colors.background,
@@ -276,11 +269,8 @@ const styles = StyleSheet.create({
     maxHeight: '78%',
     minHeight: '52%',
     paddingBottom: Platform.OS === 'ios' ? spacing.lg : spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 10,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
   },
   handleWrapper: {
     alignItems: 'center',
@@ -288,9 +278,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   handlePill: {
-    width: 40,
+    width: 36,
     height: 4,
-    borderRadius: borderRadius.full,
+    borderRadius: borderRadius.xs,
     backgroundColor: colors.border,
   },
   header: {
@@ -298,49 +288,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
   },
   headerTitleGroup: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
+    gap: spacing.sm,
   },
   headerTitle: {
     fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.bold,
+    fontWeight: typography.fontWeights.semiBold,
     color: colors.textPrimary,
   },
-  countBadge: {
-    marginLeft: spacing.sm,
-    backgroundColor: colors.cardAlt,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: borderRadius.full,
-  },
-  countBadgeText: {
+  countMeta: {
     fontSize: typography.fontSizes.xs,
-    fontWeight: typography.fontWeights.semiBold,
-    color: colors.primary,
+    fontWeight: typography.fontWeights.regular,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   closeButton: {
-    padding: 4,
+    padding: spacing.xs,
   },
   articleSubtitle: {
     fontSize: typography.fontSizes.xs,
-    color: colors.textMuted,
+    color: colors.textSecondary,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xs,
+    paddingVertical: spacing.sm,
     backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.surface,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xs,
-    gap: 6,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
+    gap: spacing.sm,
   },
   errorText: {
     fontSize: typography.fontSizes.xs,
@@ -349,7 +337,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.base,
   },
   emptyListContent: {
     flexGrow: 1,
@@ -362,14 +350,14 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.semiBold,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
     marginTop: spacing.sm,
   },
   stateText: {
     fontSize: typography.fontSizes.xs,
     color: colors.textMuted,
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   commentRow: {
     flexDirection: 'row',
@@ -377,23 +365,25 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.primaryLight,
+    width: 32,
+    height: 32,
+    borderRadius: borderRadius.base,
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.divider,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: spacing.sm,
+    marginRight: spacing.md,
   },
   avatarText: {
-    color: colors.textInverse,
-    fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.bold,
+    color: colors.textPrimary,
+    fontSize: typography.fontSizes.xs,
+    fontWeight: typography.fontWeights.semiBold,
   },
   commentBody: {
     flex: 1,
-    backgroundColor: colors.surface,
-    padding: spacing.sm,
+    backgroundColor: colors.card,
+    padding: spacing.md,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.divider,
@@ -402,25 +392,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   authorName: {
     fontSize: typography.fontSizes.xs,
-    fontWeight: typography.fontWeights.bold,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
   },
   timestamp: {
-    fontSize: 11,
+    fontSize: typography.fontSizes.xs,
     color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   commentText: {
     fontSize: typography.fontSizes.sm,
     color: colors.textSecondary,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   deleteBtn: {
-    padding: 6,
-    marginLeft: 4,
+    padding: spacing.xs,
+    marginLeft: spacing.xs,
   },
   inputContainer: {
     flexDirection: 'row',
@@ -436,25 +427,25 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 40,
     maxHeight: 100,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.base,
     paddingHorizontal: spacing.md,
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
     fontSize: typography.fontSizes.sm,
     color: colors.textPrimary,
   },
   sendButton: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: borderRadius.base,
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
   sendButtonDisabled: {
-    backgroundColor: colors.textMuted,
+    backgroundColor: colors.cardAlt,
     opacity: 0.6,
   },
 });

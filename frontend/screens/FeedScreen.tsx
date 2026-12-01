@@ -92,38 +92,34 @@ export const FeedScreen: React.FC = () => {
     });
   };
 
-  // 1. Initial Loading State: Render SkeletonLoader
   if (isLoading && items.length === 0) {
     return <SkeletonLoader />;
   }
 
-  // 2. Error State with Retry Button
   if (error && items.length === 0) {
     return (
       <View style={styles.centerContainer}>
-        <Ionicons name="cloud-offline-outline" size={54} color={colors.textMuted} />
+        <Ionicons name="cloud-offline-outline" size={32} color={colors.textMuted} />
         <Text style={styles.errorTitle}>Could not load feed</Text>
         <Text style={styles.errorSubtitle}>{error}</Text>
         <TouchableOpacity style={styles.retryButton} onPress={refresh} activeOpacity={0.8}>
-          <Text style={styles.retryText}>Retry</Text>
+          <Text style={styles.retryText}>Try again</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  // 3. Empty Feed Fallback
   const renderEmptyComponent = () => (
     <View style={styles.centerContainer}>
-      <Ionicons name="newspaper-outline" size={54} color={colors.textMuted} />
-      <Text style={styles.emptyTitle}>No snaps available right now</Text>
-      <Text style={styles.emptySubtitle}>Pull down to check for breaking news stories</Text>
+      <Ionicons name="newspaper-outline" size={32} color={colors.textMuted} />
+      <Text style={styles.emptyTitle}>No stories in this edition</Text>
+      <Text style={styles.emptySubtitle}>Pull down to refresh</Text>
       <TouchableOpacity style={styles.retryButton} onPress={refresh} activeOpacity={0.8}>
         <Text style={styles.retryText}>{t('refresh', 'Refresh')}</Text>
       </TouchableOpacity>
     </View>
   );
 
-  // 4. Main 60 FPS Vertical Swipe View + Comment Bottom Sheet
   return (
     <View style={styles.container}>
       <SwipeView
@@ -144,7 +140,6 @@ export const FeedScreen: React.FC = () => {
         ListEmptyComponent={renderEmptyComponent()}
       />
 
-      {/* Slide-up Comments Sheet */}
       <CommentSheet
         visible={Boolean(activeCommentSnap)}
         articleId={activeCommentSnap?.article_id || ''}
@@ -179,10 +174,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   errorTitle: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.bold,
+    fontSize: typography.fontSizes.md,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
-    marginTop: spacing.md,
+    marginTop: spacing.base,
     marginBottom: spacing.xs,
   },
   errorSubtitle: {
@@ -192,10 +187,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   emptyTitle: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.bold,
+    fontSize: typography.fontSizes.md,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
-    marginTop: spacing.md,
+    marginTop: spacing.base,
     marginBottom: spacing.xs,
   },
   emptySubtitle: {
@@ -206,14 +201,14 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     backgroundColor: colors.primary,
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-    borderRadius: borderRadius.full,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: borderRadius.base,
   },
   retryText: {
     color: colors.textInverse,
     fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.semiBold,
+    fontWeight: typography.fontWeights.medium,
   },
 });
 

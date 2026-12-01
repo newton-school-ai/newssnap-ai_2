@@ -1,8 +1,7 @@
 /**
  * NewsSnap AI - SnapCard Component (Issue 26 & Issue 28)
- * Full-screen Instagram/Inshorts-style news card with image, category badge,
- * source attribution, concise bullet-point summary, double-tap floating heart,
- * and interactive social action bar.
+ * Editorial newsprint briefing card with clean photography, category dot tag,
+ * source/time metadata, concise summary, double-tap floating heart, and social bar.
  */
 
 import React, { memo, useRef, useState } from 'react';
@@ -79,13 +78,12 @@ export const SnapCard: React.FC<SnapCardProps> = memo(({
 
   return (
     <View style={[styles.cardContainer, { height }]}>
-      {/* Double-tap gesture area covering Image + Content */}
       <Pressable
         style={styles.doubleTapArea}
         onPress={handleCardPress}
-        accessibilityHint="Double tap to like snap"
+        accessibilityHint="Double tap to like story"
       >
-        {/* Top Image Banner */}
+        {/* Clean Editorial Photography */}
         <View style={styles.imageContainer}>
           {item.image_url ? (
             <Image
@@ -95,33 +93,30 @@ export const SnapCard: React.FC<SnapCardProps> = memo(({
             />
           ) : (
             <View style={styles.placeholderImage}>
-              <Ionicons name="newspaper-outline" size={48} color={colors.textMuted} />
+              <Ionicons name="newspaper-outline" size={32} color={colors.textMuted} />
             </View>
           )}
         </View>
 
-        {/* Main Content Area */}
+        {/* Newsprint Reading Sheet */}
         <View style={styles.contentWrapper}>
-          {/* Category Badge & Metadata */}
           <View style={styles.metaRow}>
             <CategoryBadge category={item.category} size="sm" />
             <View style={styles.sourceMeta}>
               <Text style={styles.sourceText} numberOfLines={1}>
                 {item.source}
               </Text>
-              <Text style={styles.dotSeparator}>•</Text>
+              <Text style={styles.dotSeparator}>·</Text>
               <Text style={styles.timeText}>{item.time_ago}</Text>
             </View>
           </View>
 
-          {/* Title */}
           <Text style={styles.titleText} numberOfLines={3}>
             {item.title}
           </Text>
 
           <View style={styles.divider} />
 
-          {/* Summary (Concise 60-word news snap) */}
           <ScrollView
             style={styles.summaryScrollView}
             contentContainerStyle={styles.summaryContent}
@@ -133,11 +128,9 @@ export const SnapCard: React.FC<SnapCardProps> = memo(({
           </ScrollView>
         </View>
 
-        {/* Floating Heart Animation on Double Tap */}
         <FloatingHeart visible={floatingVisible} triggerKey={floatingTriggerKey} />
       </Pressable>
 
-      {/* Bottom Interaction Bar */}
       <InteractionBar
         snapId={item.snap_id}
         articleId={item.article_id}
@@ -184,21 +177,21 @@ const styles = StyleSheet.create({
   placeholderImage: {
     width: '100%',
     height: '100%',
-    backgroundColor: colors.cardAlt,
+    backgroundColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
   contentWrapper: {
     flex: 1,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.base,
     paddingBottom: spacing.sm,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   sourceMeta: {
     flexDirection: 'row',
@@ -208,38 +201,39 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSizes.xs,
     fontWeight: typography.fontWeights.medium,
     color: colors.textSecondary,
-    maxWidth: 130,
+    maxWidth: 140,
   },
   dotSeparator: {
     fontSize: typography.fontSizes.xs,
     color: colors.textMuted,
-    marginHorizontal: 4,
+    marginHorizontal: spacing.xs,
   },
   timeText: {
     fontSize: typography.fontSizes.xs,
     color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   titleText: {
     fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.bold,
-    lineHeight: 24,
+    fontWeight: typography.fontWeights.semiBold,
+    lineHeight: 28,
     color: colors.textPrimary,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.md,
   },
   divider: {
     height: 1,
     backgroundColor: colors.divider,
-    marginVertical: spacing.xs,
+    marginBottom: spacing.md,
   },
   summaryScrollView: {
     flex: 1,
   },
   summaryContent: {
-    paddingVertical: spacing.xs,
+    paddingBottom: spacing.sm,
   },
   summaryText: {
-    fontSize: typography.fontSizes.sm,
-    lineHeight: 22,
+    fontSize: typography.fontSizes.base,
+    lineHeight: 24,
     color: colors.textSecondary,
   },
 });

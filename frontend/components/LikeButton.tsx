@@ -1,8 +1,8 @@
 /**
  * NewsSnap AI - LikeButton & FloatingHeart Component (Issue 28)
- * - Heart fill & spring bounce animation on toggle
+ * - Heart fill & restrained scale animation using ease-out timing
  * - Haptic feedback on press
- * - Exported FloatingHeart overlay triggered on double-tap snap
+ * - FloatingHeart overlay triggered on double-tap snap
  */
 
 import React, { useEffect, useRef } from 'react';
@@ -11,6 +11,7 @@ import {
   Text,
   StyleSheet,
   Animated,
+  Easing,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,7 +32,7 @@ export const LikeButton: React.FC<LikeButtonProps> = ({
   isLiked,
   count,
   onPress,
-  size = 24,
+  size = 18,
   showCount = true,
 }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -43,25 +44,25 @@ export const LikeButton: React.FC<LikeButtonProps> = ({
       prevLikedRef.current = isLiked;
 
       if (isLiked) {
-        // Heart fill & spring bounce animation
         Animated.parallel([
           Animated.sequence([
             Animated.spring(scaleAnim, {
-              toValue: 1.38,
-              friction: 3,
-              tension: 160,
+              toValue: 1.2,
+              friction: 6,
+              tension: 180,
               useNativeDriver: true,
             }),
-            Animated.spring(scaleAnim, {
+            Animated.timing(scaleAnim, {
               toValue: 1,
-              friction: 4,
-              tension: 120,
+              duration: 140,
+              easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
           ]),
           Animated.timing(fillAnim, {
             toValue: 1,
-            duration: 200,
+            duration: 160,
+            easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
         ]).start();
@@ -69,19 +70,22 @@ export const LikeButton: React.FC<LikeButtonProps> = ({
         Animated.parallel([
           Animated.sequence([
             Animated.timing(scaleAnim, {
-              toValue: 0.85,
-              duration: 90,
+              toValue: 0.9,
+              duration: 80,
+              easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
-            Animated.spring(scaleAnim, {
+            Animated.timing(scaleAnim, {
               toValue: 1,
-              friction: 5,
+              duration: 120,
+              easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
           ]),
           Animated.timing(fillAnim, {
             toValue: 0,
-            duration: 150,
+            duration: 140,
+            easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
         ]).start();
@@ -104,15 +108,13 @@ export const LikeButton: React.FC<LikeButtonProps> = ({
       accessibilityState={{ selected: isLiked }}
     >
       <Animated.View style={[styles.iconWrapper, { transform: [{ scale: scaleAnim }] }]}>
-        {/* Outline icon base */}
         <Ionicons
           name="heart-outline"
           size={size}
-          color={isLiked ? colors.error : colors.textSecondary}
+          color={isLiked ? colors.accent : colors.textSecondary}
         />
-        {/* Animated filled heart overlay */}
         <Animated.View style={[styles.filledHeartOverlay, { opacity: fillAnim }]}>
-          <Ionicons name="heart" size={size} color={colors.error} />
+          <Ionicons name="heart" size={size} color={colors.accent} />
         </Animated.View>
       </Animated.View>
 
@@ -120,7 +122,7 @@ export const LikeButton: React.FC<LikeButtonProps> = ({
         <Text
           style={[
             styles.countText,
-            isLiked && { color: colors.error, fontWeight: typography.fontWeights.semiBold },
+            isLiked && { color: colors.accent, fontWeight: typography.fontWeights.medium },
           ]}
         >
           {formatInteractionCount(count)}
@@ -146,27 +148,29 @@ export const FloatingHeart: React.FC<FloatingHeartProps> = ({ visible, triggerKe
   useEffect(() => {
     if (!visible || triggerKey === 0) return;
 
-    scaleAnim.setValue(0.2);
+    scaleAnim.setValue(0.4);
     opacityAnim.setValue(1);
     translateYAnim.setValue(0);
 
     Animated.sequence([
       Animated.spring(scaleAnim, {
-        toValue: 1.2,
-        friction: 4,
+        toValue: 1.08,
+        friction: 6,
         tension: 180,
         useNativeDriver: true,
       }),
       Animated.parallel([
         Animated.timing(translateYAnim, {
-          toValue: -48,
-          duration: 420,
+          toValue: -36,
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(opacityAnim, {
           toValue: 0,
-          duration: 420,
-          delay: 120,
+          duration: 360,
+          delay: 100,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]),
@@ -185,8 +189,8 @@ export const FloatingHeart: React.FC<FloatingHeartProps> = ({ visible, triggerKe
       >
         <Ionicons
           name="heart"
-          size={92}
-          color={colors.error}
+          size={80}
+          color={colors.accent}
           style={styles.floatingHeartShadow}
         />
       </Animated.View>
@@ -198,24 +202,27 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
   iconWrapper: {
+    width: 20,
+    height: 20,
     position: 'relative',
     justifyContent: 'center',
     alignItems: 'center',
   },
   filledHeartOverlay: {
     position: 'absolute',
-    top: 0,
-    left: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   countText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: typography.fontSizes.xs,
     color: colors.textSecondary,
-    marginLeft: 6,
-    fontWeight: typography.fontWeights.medium,
+    marginLeft: spacing.sm,
+    fontWeight: typography.fontWeights.regular,
+    fontVariant: ['tabular-nums'],
   },
   floatingContainer: {
     ...StyleSheet.absoluteFillObject,
@@ -224,9 +231,9 @@ const styles = StyleSheet.create({
     zIndex: 30,
   },
   floatingHeartShadow: {
-    textShadowColor: 'rgba(0, 0, 0, 0.25)',
-    textShadowOffset: { width: 0, height: 4 },
-    textShadowRadius: 10,
+    textShadowColor: 'rgba(24, 22, 19, 0.18)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
   },
 });
 
