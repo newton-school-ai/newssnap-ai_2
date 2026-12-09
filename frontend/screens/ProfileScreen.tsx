@@ -1,5 +1,6 @@
 /**
  * NewsSnap AI - User Profile & Settings Screen
+ * Quiet newsprint settings surface with uniform icon column and sentence-case hierarchy.
  */
 
 import React from 'react';
@@ -17,7 +18,12 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { RootNavigationProp } from '../navigation/types';
 import Button from '../components/Button';
-import { colors, typography, spacing, borderRadius } from '../theme';
+import { colors, typography, spacing, borderRadius, getCategoryColor } from '../theme';
+
+const formatTopic = (slug: string): string => {
+  const clean = slug.replace(/[_-]+/g, ' ').trim();
+  return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+};
 
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigationProp>();
@@ -26,67 +32,77 @@ export const ProfileScreen: React.FC = () => {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Profile Card */}
+      {/* Reader Header */}
       <View style={styles.profileCard}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+            {user?.name ? user.name.charAt(0).toUpperCase() : 'R'}
           </Text>
         </View>
-        <Text style={styles.name}>{user?.name || 'NewsSnap Reader'}</Text>
-        <Text style={styles.email}>{user?.email || 'user@example.com'}</Text>
+        <View style={styles.profileInfo}>
+          <Text style={styles.name}>{user?.name || 'NewsSnap Reader'}</Text>
+          <Text style={styles.email}>{user?.email || 'reader@newssnap.ai'}</Text>
+        </View>
       </View>
 
       {/* Preferences Section */}
+      <Text style={styles.sectionLabel}>Preferences</Text>
       <View style={styles.section}>
-        <Text style={styles.sectionHeader}>Preferences</Text>
-
-        {/* Language Selection Tile */}
         <TouchableOpacity
           style={styles.menuItem}
           onPress={() => navigation.navigate('LanguagePicker')}
-          activeOpacity={0.7}
+          activeOpacity={0.75}
         >
           <View style={styles.menuLeft}>
-            <Ionicons name="language" size={20} color={colors.primary} />
-            <Text style={styles.menuText}>{t('changeLanguage', 'Change Language')}</Text>
+            <View style={styles.iconBox}>
+              <Ionicons name="language-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.menuText}>{t('changeLanguage', 'Reading language')}</Text>
           </View>
           <View style={styles.menuRight}>
             <Text style={styles.currentLang}>{languageOption.nativeName}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </View>
         </TouchableOpacity>
 
-        {/* Selected Categories */}
-        <View style={styles.categoryItem}>
+        <View style={[styles.categoryItem, styles.menuBorderTop]}>
           <View style={styles.categoryHeader}>
-            <Ionicons name="grid" size={20} color={colors.accent} />
-            <Text style={styles.menuText}>Subscribed Topics</Text>
+            <View style={styles.iconBox}>
+              <Ionicons name="albums-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.menuText}>Followed topics</Text>
           </View>
           <View style={styles.pillsRow}>
             {(user?.categories || ['technology', 'national', 'business']).map((cat) => (
               <View key={cat} style={styles.categoryPill}>
-                <Text style={styles.categoryPillText}>{cat}</Text>
+                <View style={[styles.categoryDot, { backgroundColor: getCategoryColor(cat) }]} />
+                <Text style={styles.categoryPillText}>{formatTopic(cat)}</Text>
               </View>
             ))}
           </View>
         </View>
       </View>
 
-      {/* App Info & Logout */}
+      {/* App Info Section */}
+      <Text style={styles.sectionLabel}>About</Text>
       <View style={styles.section}>
-        <Text style={styles.sectionHeader}>About</Text>
         <View style={styles.menuItem}>
-          <Text style={styles.menuText}>App Version</Text>
-          <Text style={styles.menuDetail}>1.0.0 (Expo SDK 51)</Text>
+          <View style={styles.menuLeft}>
+            <View style={styles.iconBox}>
+              <Ionicons name="information-circle-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.menuText}>Edition version</Text>
+          </View>
+          <Text style={styles.menuDetail}>1.0.0</Text>
         </View>
       </View>
 
       <Button
-        title={t('logout', 'Log Out')}
+        title={t('logout', 'Log out')}
         variant="outline"
         onPress={signOut}
         style={styles.logoutBtn}
+        textStyle={styles.logoutText}
       />
     </ScrollView>
   );
@@ -95,38 +111,42 @@ export const ProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.base,
     paddingBottom: spacing.xxl,
   },
   profileCard: {
-    backgroundColor: colors.card,
-    borderRadius: borderRadius.lg,
-    padding: spacing.xl,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.base,
+    backgroundColor: colors.card,
+    borderRadius: borderRadius.md,
+    padding: spacing.base,
+    marginBottom: spacing.xl,
     borderWidth: 1,
     borderColor: colors.divider,
+    gap: spacing.md,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 48,
+    height: 48,
+    borderRadius: borderRadius.base,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
   avatarText: {
     color: colors.textInverse,
-    fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
+    fontSize: typography.fontSizes.lg,
+    fontWeight: typography.fontWeights.medium,
+  },
+  profileInfo: {
+    flex: 1,
   },
   name: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.bold,
+    fontSize: typography.fontSizes.md,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
   },
   email: {
@@ -134,28 +154,30 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
   },
+  sectionLabel: {
+    fontSize: typography.fontSizes.xs,
+    fontWeight: typography.fontWeights.medium,
+    color: colors.textMuted,
+    marginBottom: spacing.sm,
+    marginLeft: spacing.xs,
+  },
   section: {
     backgroundColor: colors.card,
     borderRadius: borderRadius.md,
-    marginBottom: spacing.base,
+    marginBottom: spacing.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     overflow: 'hidden',
-  },
-  sectionHeader: {
-    fontSize: typography.fontSizes.xs,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    padding: spacing.base,
-    paddingBottom: spacing.xs,
-    backgroundColor: colors.surface,
   },
   menuItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: spacing.base,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    minHeight: 44,
+  },
+  menuBorderTop: {
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
@@ -163,6 +185,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  iconBox: {
+    width: 20,
+    alignItems: 'center',
   },
   menuRight: {
     flexDirection: 'row',
@@ -172,48 +198,60 @@ const styles = StyleSheet.create({
   menuText: {
     fontSize: typography.fontSizes.base,
     color: colors.textPrimary,
+    fontWeight: typography.fontWeights.regular,
   },
   currentLang: {
     fontSize: typography.fontSizes.sm,
-    color: colors.primary,
-    fontWeight: typography.fontWeights.semiBold,
+    color: colors.accent,
+    fontWeight: typography.fontWeights.medium,
   },
   menuDetail: {
     fontSize: typography.fontSizes.sm,
     color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   categoryItem: {
     padding: spacing.base,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
   },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   pillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   categoryPill: {
-    backgroundColor: `${colors.primary}12`,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
     borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    gap: 6,
+  },
+  categoryDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   categoryPillText: {
     fontSize: typography.fontSizes.xs,
-    color: colors.primary,
+    color: colors.textSecondary,
     fontWeight: typography.fontWeights.medium,
   },
   logoutBtn: {
-    borderColor: colors.error,
+    borderColor: colors.divider,
     marginTop: spacing.sm,
+  },
+  logoutText: {
+    color: colors.error,
   },
 });
 
 export default ProfileScreen;
-

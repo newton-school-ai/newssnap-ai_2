@@ -29,8 +29,10 @@ export interface UseFeedResult {
   refresh: () => Promise<void>;
   loadMore: () => Promise<void>;
   toggleLike: (articleId: string) => Promise<void>;
+  doubleTapLike: (articleId: string) => Promise<void>;
   toggleBookmark: (articleId: string) => Promise<void>;
   shareSnap: (item: FeedItem) => Promise<void>;
+  incrementCommentCount: (articleId: string, delta?: number) => void;
   onViewableSnapChanged: (item: FeedItem, index: number) => void;
 }
 
@@ -200,6 +202,41 @@ export const useFeed = (): UseFeedResult => {
   }, []);
 
   /**
+   * Double-tap snap to like (only sets liked to true if not already liked).
+   */
+  const doubleTapLike = useCallback(
+    async (articleId: string) => {
+      if (likedArticles[articleId]) return;
+      setLikedArticles((prev) => ({ ...prev, [articleId]: true }));
+      try {
+        await toggleLikeArticle(articleId);
+      } catch {
+        // Keep optimistic state
+      }
+    },
+    [likedArticles]
+  );
+
+  /**
+   * Adjust local comment counter when user adds or deletes a comment.
+   */
+  const incrementCommentCount = useCallback((articleId: string, delta: number = 1) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.article_id !== articleId) return item;
+        const current = item.interaction_counts?.comments || 0;
+        return {
+          ...item,
+          interaction_counts: {
+            ...item.interaction_counts,
+            comments: Math.max(0, current + delta),
+          },
+        };
+      })
+    );
+  }, []);
+
+  /**
    * Toggle bookmark with optimistic UI update.
    */
   const toggleBookmark = useCallback(async (articleId: string) => {
@@ -239,8 +276,10 @@ export const useFeed = (): UseFeedResult => {
     refresh,
     loadMore,
     toggleLike,
+    doubleTapLike,
     toggleBookmark,
     shareSnap,
+    incrementCommentCount,
     onViewableSnapChanged,
   };
 };

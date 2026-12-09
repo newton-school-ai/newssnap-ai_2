@@ -1,8 +1,6 @@
 /**
  * NewsSnap AI - Onboarding Screen
- * Displayed on first login only:
- * - Preferred news language selection
- * - Multi-category selection (minimum 3 required)
+ * Displayed on first login only: preferred reading language + at least 3 topics.
  */
 
 import React, { useState } from 'react';
@@ -72,8 +70,8 @@ export const OnboardingScreen: React.FC = () => {
   const handleSubmit = async () => {
     if (selectedCategories.length < 3) {
       Alert.alert(
-        'Select More Categories',
-        'Please select at least 3 categories so we can personalize your news feed.'
+        'Select topics',
+        'Choose at least 3 topics so we can tailor your first edition'
       );
       return;
     }
@@ -84,8 +82,8 @@ export const OnboardingScreen: React.FC = () => {
         primary_language: selectedLanguage,
         categories: selectedCategories,
       });
-    } catch (e) {
-      Alert.alert('Onboarding Failed', 'Could not save preferences. Please try again.');
+    } catch {
+      Alert.alert('Could not save preferences', 'Please try again');
     } finally {
       setSubmitting(false);
     }
@@ -94,19 +92,16 @@ export const OnboardingScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>{t('onboardingTitle', 'Personalize Your News')}</Text>
+          <Text style={styles.title}>{t('onboardingTitle', 'Personalize your edition')}</Text>
           <Text style={styles.subtitle}>
-            {t('onboardingSubtitle', 'Select your preferred language and at least 3 topics to start.')}
+            {t('onboardingSubtitle', 'Choose a reading language and at least 3 topics')}
           </Text>
         </View>
 
         {/* Language Selection Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            <Ionicons name="language" size={18} color={colors.primary} /> Choose News Language
-          </Text>
+          <Text style={styles.sectionTitle}>Language</Text>
           <View style={styles.langGrid}>
             {SUPPORTED_LANGUAGES.map((lang) => {
               const isSelected = selectedLanguage === lang.code;
@@ -115,12 +110,12 @@ export const OnboardingScreen: React.FC = () => {
                   key={lang.code}
                   style={[styles.langChip, isSelected && styles.langChipSelected]}
                   onPress={() => handleLanguageChange(lang.code)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.75}
                 >
                   <Text style={[styles.langNative, isSelected && styles.langTextSelected]}>
                     {lang.nativeName}
                   </Text>
-                  <Text style={[styles.langEnglish, isSelected && styles.langTextSelected]}>
+                  <Text style={[styles.langEnglish, isSelected && styles.langSubtextSelected]}>
                     {lang.name}
                   </Text>
                 </TouchableOpacity>
@@ -132,11 +127,9 @@ export const OnboardingScreen: React.FC = () => {
         {/* Category Selection Section */}
         <View style={styles.section}>
           <View style={styles.categoryTitleRow}>
-            <Text style={styles.sectionTitle}>
-              <Ionicons name="grid" size={18} color={colors.primary} /> Choose Topics
-            </Text>
+            <Text style={styles.sectionTitle}>Topics</Text>
             <Text style={styles.categoryCounter}>
-              {selectedCategories.length}/3 selected
+              {selectedCategories.length} of 3 minimum
             </Text>
           </View>
 
@@ -148,13 +141,13 @@ export const OnboardingScreen: React.FC = () => {
                   key={cat.slug}
                   style={[styles.catChip, isSelected && styles.catChipSelected]}
                   onPress={() => toggleCategory(cat.slug)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.75}
                 >
                   <Ionicons
-                    name={isSelected ? 'checkmark-circle' : 'add-circle-outline'}
+                    name={isSelected ? 'checkmark' : 'add'}
                     size={16}
-                    color={isSelected ? colors.textInverse : colors.primary}
-                    style={{ marginRight: 4 }}
+                    color={isSelected ? colors.textInverse : colors.textMuted}
+                    style={{ marginRight: spacing.xs }}
                   />
                   <Text style={[styles.catText, isSelected && styles.catTextSelected]}>
                     {cat.name}
@@ -166,10 +159,9 @@ export const OnboardingScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Bottom Action Bar */}
       <View style={styles.bottomBar}>
         <Button
-          title={t('continue', 'Start Reading')}
+          title={t('continue', 'Start reading')}
           onPress={handleSubmit}
           loading={submitting || isLoading}
           disabled={selectedCategories.length < 3}
@@ -187,14 +179,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: spacing.xl,
-    paddingBottom: 100,
+    paddingBottom: 104,
   },
   header: {
     marginBottom: spacing.xl,
   },
   title: {
     fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
+    fontWeight: typography.fontWeights.semiBold,
     color: colors.textPrimary,
   },
   subtitle: {
@@ -208,7 +200,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.bold,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
     marginBottom: spacing.md,
   },
@@ -219,10 +211,10 @@ const styles = StyleSheet.create({
   },
   langChip: {
     width: '31%',
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.card,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderRadius: borderRadius.base,
     borderWidth: 1,
     borderColor: colors.divider,
     alignItems: 'center',
@@ -233,26 +225,31 @@ const styles = StyleSheet.create({
   },
   langNative: {
     fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.bold,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
   },
   langEnglish: {
     fontSize: typography.fontSizes.xs,
     color: colors.textSecondary,
+    marginTop: 2,
   },
   langTextSelected: {
     color: colors.textInverse,
   },
+  langSubtextSelected: {
+    color: colors.cardAlt,
+  },
   categoryTitleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'baseline',
     marginBottom: spacing.md,
   },
   categoryCounter: {
     fontSize: typography.fontSizes.xs,
-    fontWeight: typography.fontWeights.semiBold,
-    color: colors.primary,
+    fontWeight: typography.fontWeights.regular,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   catGrid: {
     flexDirection: 'row',
@@ -262,10 +259,10 @@ const styles = StyleSheet.create({
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.full,
+    borderRadius: borderRadius.base,
     borderWidth: 1,
     borderColor: colors.divider,
   },
@@ -276,11 +273,11 @@ const styles = StyleSheet.create({
   catText: {
     fontSize: typography.fontSizes.sm,
     color: colors.textPrimary,
-    fontWeight: typography.fontWeights.medium,
+    fontWeight: typography.fontWeights.regular,
   },
   catTextSelected: {
     color: colors.textInverse,
-    fontWeight: typography.fontWeights.bold,
+    fontWeight: typography.fontWeights.medium,
   },
   bottomBar: {
     position: 'absolute',
@@ -298,4 +295,3 @@ const styles = StyleSheet.create({
 });
 
 export default OnboardingScreen;
-

@@ -1,6 +1,6 @@
 /**
  * NewsSnap AI - Login Screen
- * Google OAuth sign-in flow and instant developer login bypass.
+ * Editorial sign-in screen with Google OAuth and quick demo access.
  */
 
 import React, { useState } from 'react';
@@ -10,7 +10,6 @@ import {
   StyleSheet,
   SafeAreaView,
   StatusBar,
-  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -47,53 +46,61 @@ export const LoginScreen: React.FC = () => {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
       <View style={styles.content}>
-        {/* Branding & Logo */}
+        {/* Editorial Masthead */}
         <View style={styles.brandContainer}>
-          <View style={styles.logoBadge}>
-            <Ionicons name="flash" size={42} color={colors.primary} />
+          <View style={styles.editionRow}>
+            <View style={styles.accentDot} />
+            <Text style={styles.editionLabel}>Daily Edition</Text>
           </View>
-          <Text style={styles.appName}>NewsSnap AI</Text>
+          <Text style={styles.appName}>NewsSnap</Text>
           <Text style={styles.tagline}>
-            60-second bite-sized news snaps in 12 Indian languages powered by AI
+            Sixty-word news briefings across 12 Indian languages
           </Text>
         </View>
 
-        {/* Feature Highlights */}
+        {/* Quiet Editorial Overview Card */}
         <View style={styles.featureList}>
           <View style={styles.featureItem}>
-            <Ionicons name="sparkles-outline" size={20} color={colors.primary} />
-            <Text style={styles.featureText}>Personalized hybrid recommendations</Text>
+            <View style={styles.iconBox}>
+              <Ionicons name="newspaper-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.featureText}>Curated from verified Indian newsrooms</Text>
           </View>
+          <View style={styles.hairline} />
           <View style={styles.featureItem}>
-            <Ionicons name="language-outline" size={20} color={colors.accent} />
-            <Text style={styles.featureText}>Instant translation in your native language</Text>
+            <View style={styles.iconBox}>
+              <Ionicons name="language-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.featureText}>Read seamlessly in 12 regional scripts</Text>
           </View>
+          <View style={styles.hairline} />
           <View style={styles.featureItem}>
-            <Ionicons name="swap-vertical-outline" size={20} color={colors.success} />
-            <Text style={styles.featureText}>Native swipe feed for effortless reading</Text>
+            <View style={styles.iconBox}>
+              <Ionicons name="layers-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.featureText}>Vertical card feed tuned to your interests</Text>
           </View>
         </View>
 
         {/* Action Buttons */}
         <View style={styles.actionsContainer}>
           <Button
-            title={t('signInWithGoogle', 'Sign in with Google')}
-            variant="google"
+            title={t('signInWithGoogle', 'Continue with Google')}
+            variant="primary"
             onPress={handleGoogleSignIn}
             loading={googleLoading}
             disabled={isLoading}
-            icon={<Ionicons name="logo-google" size={20} color="#EA4335" style={{ marginRight: spacing.sm }} />}
-            style={styles.googleBtn}
+            icon={<Ionicons name="logo-google" size={18} color={colors.textInverse} style={{ marginRight: spacing.sm }} />}
           />
 
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or for testing</Text>
+            <Text style={styles.dividerText}>or</Text>
             <View style={styles.dividerLine} />
           </View>
 
           <Button
-            title={t('devSignIn', 'Quick Demo Sign In')}
+            title={t('devSignIn', 'Continue as guest')}
             variant="outline"
             onPress={handleDevSignIn}
             loading={devLoading}
@@ -117,59 +124,67 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxl,
   },
   brandContainer: {
-    alignItems: 'center',
     marginTop: spacing.xl,
   },
-  logoBadge: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: `${colors.primary}12`,
+  editionRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.base,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  accentDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accent,
+  },
+  editionLabel: {
+    fontSize: typography.fontSizes.xs,
+    fontWeight: typography.fontWeights.medium,
+    color: colors.textSecondary,
   },
   appName: {
-    fontSize: typography.fontSizes.xxl,
-    fontWeight: typography.fontWeights.extraBold,
-    color: colors.primary,
+    fontSize: typography.fontSizes.hero,
+    fontWeight: typography.fontWeights.semiBold,
+    color: colors.textPrimary,
     letterSpacing: -0.5,
   },
   tagline: {
     fontSize: typography.fontSizes.base,
     color: colors.textSecondary,
-    textAlign: 'center',
     marginTop: spacing.sm,
     lineHeight: 22,
-    paddingHorizontal: spacing.md,
   },
   featureList: {
-    backgroundColor: colors.surface,
-    padding: spacing.base,
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.divider,
   },
   featureItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
+  },
+  hairline: {
+    height: 1,
+    backgroundColor: colors.divider,
+  },
+  iconBox: {
+    width: 24,
+    alignItems: 'center',
+    marginRight: spacing.sm,
   },
   featureText: {
+    flex: 1,
     fontSize: typography.fontSizes.sm,
     color: colors.textPrimary,
-    fontWeight: typography.fontWeights.medium,
-    marginLeft: spacing.sm,
+    fontWeight: typography.fontWeights.regular,
   },
   actionsContainer: {
     marginBottom: spacing.base,
-  },
-  googleBtn: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
-    elevation: 2,
   },
   dividerRow: {
     flexDirection: 'row',
@@ -184,10 +199,8 @@ const styles = StyleSheet.create({
   dividerText: {
     fontSize: typography.fontSizes.xs,
     color: colors.textMuted,
-    marginHorizontal: spacing.sm,
-    textTransform: 'uppercase',
+    marginHorizontal: spacing.md,
   },
 });
 
 export default LoginScreen;
-
