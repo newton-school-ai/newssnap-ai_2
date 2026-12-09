@@ -15,6 +15,7 @@ import {
   trackShareArticle,
   trackReadArticle,
 } from '../api/feed';
+import { addReadingHistory } from '../api/users';
 import { useLanguage } from '../context/LanguageContext';
 
 export interface UseFeedResult {
@@ -51,7 +52,7 @@ export const useFeed = (): UseFeedResult => {
   const [bookmarkedArticles, setBookmarkedArticles] = useState<Record<string, boolean>>({});
 
   // View tracking state: tracks the currently focused snap and dwell start time
-  const currentViewedSnap = useRef<{ articleId: string; startTime: number } | null>(null);
+  const currentViewedSnap = useRef<{ item: FeedItem; startTime: number } | null>(null);
   const trackedViews = useRef<Set<string>>(new Set());
 
   /**
@@ -167,7 +168,8 @@ export const useFeed = (): UseFeedResult => {
 
       // Flush previous snap dwell time if view exceeded 1 second
       if (currentViewedSnap.current) {
-        const prevArticleId = currentViewedSnap.current.articleId;
+        const prevItem = currentViewedSnap.current.item;
+        const prevArticleId = prevItem.article_id;
         const dwellSeconds = Math.round((now - currentViewedSnap.current.startTime) / 1000);
 
         if (dwellSeconds >= 1 && !trackedViews.current.has(prevArticleId)) {
@@ -175,13 +177,22 @@ export const useFeed = (): UseFeedResult => {
           trackReadArticle(prevArticleId, dwellSeconds).catch(() => {
             // Silently ignore view telemetry failure
           });
+          addReadingHistory({
+            article_id: prevItem.article_id,
+            title: prevItem.title,
+            summary: prevItem.summary,
+            category: prevItem.category,
+            source: prevItem.source,
+            read_at: new Date().toISOString(),
+            time_spent_seconds: dwellSeconds,
+          }).catch(() => {});
         }
       }
 
       // Start timing current viewed snap
       if (item && item.article_id) {
         currentViewedSnap.current = {
-          articleId: item.article_id,
+          item,
           startTime: now,
         };
       }

@@ -1,21 +1,24 @@
 /**
- * NewsSnap AI - User Profile & Settings Screen
- * Quiet newsprint settings surface with uniform icon column and sentence-case hierarchy.
+ * NewsSnap AI - User Profile Screen (Issue 29)
+ * Displays Google avatar (or initials fallback), reader name, reading stats,
+ * and quick navigation to Reading History, Bookmarks, and Settings.
  */
 
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getReadingHistory, getUserBookmarks } from '../api/users';
 import { RootNavigationProp } from '../navigation/types';
 import Button from '../components/Button';
 import { colors, typography, spacing, borderRadius, getCategoryColor } from '../theme';
@@ -30,26 +33,144 @@ export const ProfileScreen: React.FC = () => {
   const { user, signOut } = useAuth();
   const { languageOption, t } = useLanguage();
 
+  const [articlesRead, setArticlesRead] = useState<number>(user?.articles_read ?? 0);
+  const [bookmarksCount, setBookmarksCount] = useState<number>(user?.bookmarks_count ?? 0);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const loadStats = async () => {
+        try {
+          const history = await getReadingHistory();
+          if (active) {
+            setArticlesRead(user?.articles_read ?? history.length);
+          }
+        } catch {
+          // Ignore local history read error
+        }
+
+        try {
+          const bm = await getUserBookmarks(1, 1);
+          if (active) {
+            setBookmarksCount(bm.total);
+          }
+        } catch {
+          // Keep existing count when offline
+        }
+      };
+
+      loadStats();
+      return () => {
+        active = false;
+      };
+    }, [user?.articles_read])
+  );
+
+  const topics = user?.categories && user.categories.length > 0
+    ? user.categories
+    : ['technology', 'national', 'business'];
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Reader Header */}
+      {/* Reader Identity (Google Avatar + Name + Email) */}
       <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'R'}
-          </Text>
-        </View>
+        {user?.avatar_url ? (
+          <Image
+            source={{ uri: user.avatar_url }}
+            style={styles.avatarImage}
+            accessibilityLabel="User profile avatar"
+          />
+        ) : (
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {user?.name ? user.name.charAt(0).toUpperCase() : 'R'}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.profileInfo}>
           <Text style={styles.name}>{user?.name || 'NewsSnap Reader'}</Text>
           <Text style={styles.email}>{user?.email || 'reader@newssnap.ai'}</Text>
         </View>
       </View>
 
-      {/* Preferences Section */}
+      {/* Reading Stats Row */}
+      <View style={styles.statsRow}>
+        <View style={styles.statCard}>
+          <Text style={styles.statValue}>{articlesRead}</Text>
+          <Text style={styles.statLabel}>Stories read</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statValue}>{bookmarksCount}</Text>
+          <Text style={styles.statLabel}>Saved</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statValue}>{topics.length}</Text>
+          <Text style={styles.statLabel}>Topics</Text>
+        </View>
+      </View>
+
+      {/* Navigation Section */}
+      <Text style={styles.sectionLabel}>Library</Text>
+      <View style={styles.section}>
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => navigation.navigate('History')}
+          activeOpacity={0.75}
+        >
+          <View style={styles.menuLeft}>
+            <View style={styles.iconBox}>
+              <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.menuText}>Reading history</Text>
+          </View>
+          <View style={styles.menuRight}>
+            <Text style={styles.menuDetail}>{articlesRead}</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.menuItem, styles.menuBorderTop]}
+          onPress={() => navigation.navigate('MainTabs', { screen: 'Bookmarks' })}
+          activeOpacity={0.75}
+        >
+          <View style={styles.menuLeft}>
+            <View style={styles.iconBox}>
+              <Ionicons name="bookmark-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.menuText}>Saved stories</Text>
+          </View>
+          <View style={styles.menuRight}>
+            <Text style={styles.menuDetail}>{bookmarksCount}</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      {/* Preferences & Settings */}
       <Text style={styles.sectionLabel}>Preferences</Text>
       <View style={styles.section}>
         <TouchableOpacity
           style={styles.menuItem}
+          onPress={() => navigation.navigate('Settings')}
+          activeOpacity={0.75}
+        >
+          <View style={styles.menuLeft}>
+            <View style={styles.iconBox}>
+              <Ionicons name="options-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.menuText}>Settings</Text>
+          </View>
+          <View style={styles.menuRight}>
+            <Text style={styles.currentLang}>{languageOption.nativeName}</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.menuItem, styles.menuBorderTop]}
           onPress={() => navigation.navigate('LanguagePicker')}
           activeOpacity={0.75}
         >
@@ -60,7 +181,7 @@ export const ProfileScreen: React.FC = () => {
             <Text style={styles.menuText}>{t('changeLanguage', 'Reading language')}</Text>
           </View>
           <View style={styles.menuRight}>
-            <Text style={styles.currentLang}>{languageOption.nativeName}</Text>
+            <Text style={styles.menuDetail}>{languageOption.name}</Text>
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </View>
         </TouchableOpacity>
@@ -73,27 +194,13 @@ export const ProfileScreen: React.FC = () => {
             <Text style={styles.menuText}>Followed topics</Text>
           </View>
           <View style={styles.pillsRow}>
-            {(user?.categories || ['technology', 'national', 'business']).map((cat) => (
+            {topics.map((cat) => (
               <View key={cat} style={styles.categoryPill}>
                 <View style={[styles.categoryDot, { backgroundColor: getCategoryColor(cat) }]} />
                 <Text style={styles.categoryPillText}>{formatTopic(cat)}</Text>
               </View>
             ))}
           </View>
-        </View>
-      </View>
-
-      {/* App Info Section */}
-      <Text style={styles.sectionLabel}>About</Text>
-      <View style={styles.section}>
-        <View style={styles.menuItem}>
-          <View style={styles.menuLeft}>
-            <View style={styles.iconBox}>
-              <Ionicons name="information-circle-outline" size={18} color={colors.textSecondary} />
-            </View>
-            <Text style={styles.menuText}>Edition version</Text>
-          </View>
-          <Text style={styles.menuDetail}>1.0.0</Text>
         </View>
       </View>
 
@@ -123,10 +230,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: borderRadius.md,
     padding: spacing.base,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.divider,
     gap: spacing.md,
+  },
+  avatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: borderRadius.base,
+    backgroundColor: colors.cardAlt,
   },
   avatar: {
     width: 48,
@@ -153,6 +266,31 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSizes.sm,
     color: colors.textSecondary,
     marginTop: 2,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.xl,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  statValue: {
+    fontSize: typography.fontSizes.xl,
+    fontWeight: typography.fontWeights.medium,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  statLabel: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textMuted,
+    marginTop: spacing.xs,
   },
   sectionLabel: {
     fontSize: typography.fontSizes.xs,
