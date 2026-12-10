@@ -24,6 +24,10 @@ import {
   saveNotificationPreferences,
   NotificationPreferences,
 } from '../api/users';
+import {
+  getBackendNotificationPreferences,
+  updateBackendNotificationPreferences,
+} from '../utils/notifications';
 import CategorySelector from '../components/CategorySelector';
 import Button from '../components/Button';
 import { RootNavigationProp } from '../navigation/types';
@@ -54,12 +58,28 @@ export const SettingsScreen: React.FC = () => {
 
   useEffect(() => {
     getNotificationPreferences().then(setNotifPrefs);
+    getBackendNotificationPreferences()
+      .then((backendPrefs) => {
+        const merged: NotificationPreferences = {
+          breakingNews: backendPrefs.breaking_news,
+          dailyDigest: backendPrefs.daily_digest,
+        };
+        setNotifPrefs(merged);
+        saveNotificationPreferences(merged);
+      })
+      .catch(() => {
+        // Keep local prefs when offline
+      });
   }, []);
 
   const handleToggleNotification = async (key: keyof NotificationPreferences, value: boolean) => {
     const nextPrefs = { ...notifPrefs, [key]: value };
     setNotifPrefs(nextPrefs);
     await saveNotificationPreferences(nextPrefs);
+    updateBackendNotificationPreferences({
+      breaking_news: nextPrefs.breakingNews,
+      daily_digest: nextPrefs.dailyDigest,
+    }).catch(() => {});
   };
 
   const handleSaveCategories = async () => {

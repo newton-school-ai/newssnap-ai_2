@@ -3,11 +3,12 @@
  * Selects between Login, Onboarding, and Main Application based on user auth state.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuth } from '../context/AuthContext';
+import { registerForPushNotifications } from '../utils/notifications';
 import StackNavigator from './StackNavigator';
 import LoginScreen from '../screens/LoginScreen';
 import OnboardingScreen from '../screens/OnboardingScreen';
@@ -17,6 +18,12 @@ const RootStack = createNativeStackNavigator();
 
 export const RootNavigator: React.FC = () => {
   const { isAuthenticated, isOnboarded, isLoading } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated && isOnboarded) {
+      registerForPushNotifications().catch(() => {});
+    }
+  }, [isAuthenticated, isOnboarded]);
 
   if (isLoading) {
     return (
