@@ -1,5 +1,5 @@
 /**
- * NewsSnap AI - Spacing & Layout Tokens
+ * NewsSnap AI - Spacing & Layout Tokens (Strict 4px Grid & Nested Radius Math)
  */
 
 export const spacing = {
@@ -16,35 +16,35 @@ export const spacing = {
 
 export const borderRadius = {
   none: 0,
-  sm: 4,
+  xs: 4,
+  sm: 6,
   base: 8,
   md: 12,
   lg: 16,
-  xl: 24,
+  xl: 20,
   full: 9999,
 };
 
 export const shadows = {
   sm: {
-    shadowColor: '#000000',
+    shadowColor: '#181613',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 2,
     elevation: 1,
   },
   base: {
-    shadowColor: '#000000',
+    shadowColor: '#181613',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
   },
   lg: {
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
+    shadowColor: '#181613',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
     elevation: 4,
   },
 };
-

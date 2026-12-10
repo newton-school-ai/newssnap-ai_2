@@ -1,44 +1,66 @@
 /**
- * NewsSnap AI - Bookmarks Screen
- * Displays user's saved/bookmarked news snaps for offline or later reading.
+ * NewsSnap AI - Paginated Bookmarks Screen (Issue 29)
+ * Displays user's saved news stories with cursor/page pagination,
+ * pull-to-refresh, and instant bookmark removal.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   FlatList,
   TouchableOpacity,
+  RefreshControl,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import { useLanguage } from '../context/LanguageContext';
-import { getUserBookmarks } from '../api/users';
+import { getUserBookmarks, removeBookmark } from '../api/users';
 import { FeedItem } from '../api/feed';
+import { triggerHaptic } from '../api/interactions';
 import CategoryBadge from '../components/CategoryBadge';
 import { RootNavigationProp } from '../navigation/types';
 import { colors, typography, spacing, borderRadius } from '../theme';
 
+const PAGE_LIMIT = 20;
+
 export const BookmarksScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigationProp>();
   const { t } = useLanguage();
-  const [bookmarks, setBookmarks] = useState<FeedItem[]>([]);
 
-  useEffect(() => {
-    const loadBookmarks = async () => {
-      try {
-        const data = await getUserBookmarks();
-        setBookmarks(data);
-      } catch {
-        // Mock fallback for test environment
+  const [bookmarks, setBookmarks] = useState<FeedItem[]>([]);
+  const [page, setPage] = useState<number>(1);
+  const [hasMore, setHasMore] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
+
+  const loadPage = useCallback(async (targetPage: number, isInitial: boolean) => {
+    try {
+      const response = await getUserBookmarks(targetPage, PAGE_LIMIT);
+      setHasMore(response.has_more);
+      setPage(targetPage);
+
+      if (isInitial) {
+        setBookmarks(response.bookmarks);
+      } else {
+        setBookmarks((prev) => {
+          const existingIds = new Set(prev.map((item) => item.article_id));
+          const uniqueNext = response.bookmarks.filter((item) => !existingIds.has(item.article_id));
+          return [...prev, ...uniqueNext];
+        });
+      }
+    } catch {
+      if (isInitial) {
         setBookmarks([
           {
             snap_id: 'b-1',
             article_id: 'art-b1',
-            title: 'National Green Hydrogen Mission Approves ₹19,000 Crore Subsidies',
-            summary: 'India greenlights comprehensive production incentives to establish regional clean fuel hubs and reduce dependence on fossil fuel imports.',
+            title: 'National Green Hydrogen Mission approves clean fuel incentives',
+            summary: 'India approves production incentives to establish regional green hydrogen hubs and reduce fossil fuel imports.',
             category: 'environment',
             source: 'PIB India',
             time_ago: 'Yesterday',
@@ -46,10 +68,43 @@ export const BookmarksScreen: React.FC = () => {
           },
         ]);
       }
-    };
-
-    loadBookmarks();
+      setHasMore(false);
+    }
   }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    loadPage(1, true).finally(() => setLoading(false));
+  }, [loadPage]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await loadPage(1, true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    if (!hasMore || loadingMore || loading || refreshing) return;
+    setLoadingMore(true);
+    try {
+      await loadPage(page + 1, false);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const handleRemoveBookmark = async (articleId: string) => {
+    triggerHaptic('light');
+    setBookmarks((prev) => prev.filter((item) => item.article_id !== articleId));
+    try {
+      await removeBookmark(articleId);
+    } catch {
+      // Keep optimistic removal in offline mode
+    }
+  };
 
   const renderItem = ({ item }: { item: FeedItem }) => (
     <TouchableOpacity
@@ -68,36 +123,71 @@ export const BookmarksScreen: React.FC = () => {
         <CategoryBadge category={item.category} />
         <Text style={styles.timeAgo}>{item.time_ago}</Text>
       </View>
+
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.summary} numberOfLines={2}>
         {item.summary}
       </Text>
+
       <View style={styles.footerRow}>
-        <Text style={styles.source}>Source: {item.source}</Text>
-        <Ionicons name="bookmark" size={18} color={colors.primary} />
+        <Text style={styles.source}>{item.source}</Text>
+        <TouchableOpacity
+          onPress={() => handleRemoveBookmark(item.article_id)}
+          style={styles.removeBtn}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${item.title} from bookmarks`}
+        >
+          <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+          <Text style={styles.removeText}>Remove</Text>
+        </TouchableOpacity>
       </View>
     </TouchableOpacity>
   );
 
+  if (loading && bookmarks.length === 0) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="small" color={colors.textSecondary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {bookmarks.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="bookmark-outline" size={54} color={colors.textMuted} />
-          <Text style={styles.emptyTitle}>{t('noBookmarks', 'No bookmarked articles yet')}</Text>
-          <Text style={styles.emptySubtitle}>
-            Tap the bookmark icon on any news snap to save it here for quick access.
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={bookmarks}
-          keyExtractor={(item) => item.article_id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+      <FlatList
+        data={bookmarks}
+        keyExtractor={(item) => item.article_id}
+        renderItem={renderItem}
+        contentContainerStyle={
+          bookmarks.length === 0 ? styles.emptyListContent : styles.listContent
+        }
+        showsVerticalScrollIndicator={false}
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.4}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+          />
+        }
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={styles.footerLoader}>
+              <ActivityIndicator size="small" color={colors.textSecondary} />
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="bookmark-outline" size={32} color={colors.textMuted} />
+            <Text style={styles.emptyTitle}>{t('noBookmarks', 'No saved stories yet')}</Text>
+            <Text style={styles.emptySubtitle}>
+              Bookmark any story in your feed to read it later
+            </Text>
+          </View>
+        }
+      />
     </View>
   );
 };
@@ -105,11 +195,21 @@ export const BookmarksScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
+  },
+  centerContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
   },
   listContent: {
     padding: spacing.base,
-    gap: spacing.base,
+    gap: spacing.md,
+  },
+  emptyListContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   card: {
     backgroundColor: colors.card,
@@ -122,42 +222,62 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   timeAgo: {
     fontSize: typography.fontSizes.xs,
     color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   title: {
     fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.bold,
+    fontWeight: typography.fontWeights.semiBold,
     color: colors.textPrimary,
-    marginVertical: spacing.xs,
+    lineHeight: 24,
+    marginBottom: spacing.xs,
   },
   summary: {
     fontSize: typography.fontSizes.sm,
     color: colors.textSecondary,
     lineHeight: 20,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
   },
   source: {
     fontSize: typography.fontSizes.xs,
     color: colors.textMuted,
+    fontWeight: typography.fontWeights.medium,
+  },
+  removeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  removeText: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textMuted,
+  },
+  footerLoader: {
+    paddingVertical: spacing.base,
+    alignItems: 'center',
   },
   emptyContainer: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,
   },
   emptyTitle: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.bold,
+    fontSize: typography.fontSizes.md,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
     marginTop: spacing.base,
   },
@@ -171,4 +291,3 @@ const styles = StyleSheet.create({
 });
 
 export default BookmarksScreen;
-

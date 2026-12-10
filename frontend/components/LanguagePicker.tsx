@@ -1,6 +1,6 @@
 /**
  * NewsSnap AI - Language Picker Component
- * Displays language options with native names and handles instant selection.
+ * Displays supported regional languages on a 4px grid with quiet hairline selection states.
  */
 
 import React from 'react';
@@ -11,13 +11,24 @@ import { useLanguage, LanguageOption } from '../context/LanguageContext';
 import { colors, typography, spacing, borderRadius } from '../theme';
 
 interface LanguagePickerProps {
+  selectedLanguage?: string;
+  onSelectLanguage?: (code: string) => void;
   onLanguageSelected?: (code: string) => void;
 }
 
-export const LanguagePicker: React.FC<LanguagePickerProps> = ({ onLanguageSelected }) => {
+export const LanguagePicker: React.FC<LanguagePickerProps> = ({
+  selectedLanguage,
+  onSelectLanguage,
+  onLanguageSelected,
+}) => {
   const { language, availableLanguages, setLanguage } = useLanguage();
+  const activeCode = selectedLanguage || language;
 
   const handleSelect = async (code: string) => {
+    if (onSelectLanguage) {
+      onSelectLanguage(code);
+      return;
+    }
     await setLanguage(code);
     if (onLanguageSelected) {
       onLanguageSelected(code);
@@ -25,25 +36,25 @@ export const LanguagePicker: React.FC<LanguagePickerProps> = ({ onLanguageSelect
   };
 
   const renderItem = ({ item }: { item: LanguageOption }) => {
-    const isSelected = item.code === language;
+    const isSelected = item.code === activeCode;
 
     return (
       <TouchableOpacity
         style={[styles.itemCard, isSelected && styles.itemCardSelected]}
         onPress={() => handleSelect(item.code)}
-        activeOpacity={0.7}
+        activeOpacity={0.75}
       >
         <View style={styles.textContainer}>
           <Text style={[styles.nativeName, isSelected && styles.textSelected]}>
             {item.nativeName}
           </Text>
-          <Text style={[styles.englishName, isSelected && styles.textSelectedMuted]}>
+          <Text style={styles.englishName}>
             {item.name}
           </Text>
         </View>
 
         {isSelected && (
-          <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+          <Ionicons name="checkmark" size={18} color={colors.accent} />
         )}
       </TouchableOpacity>
     );
@@ -62,44 +73,40 @@ export const LanguagePicker: React.FC<LanguagePickerProps> = ({ onLanguageSelect
 
 const styles = StyleSheet.create({
   listContainer: {
-    padding: spacing.base,
+    paddingVertical: spacing.sm,
   },
   itemCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    padding: spacing.base,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    borderRadius: borderRadius.base,
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.divider,
   },
   itemCardSelected: {
-    backgroundColor: `${colors.primary}10`,
-    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    borderColor: colors.textPrimary,
   },
   textContainer: {
     flex: 1,
+    gap: 2,
   },
   nativeName: {
     fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.semiBold,
+    fontWeight: typography.fontWeights.medium,
     color: colors.textPrimary,
   },
   englishName: {
     fontSize: typography.fontSizes.sm,
     color: colors.textSecondary,
-    marginTop: 2,
   },
   textSelected: {
-    color: colors.primaryDark,
-    fontWeight: typography.fontWeights.bold,
-  },
-  textSelectedMuted: {
-    color: colors.primary,
+    fontWeight: typography.fontWeights.semiBold,
   },
 });
 
 export default LanguagePicker;
-
