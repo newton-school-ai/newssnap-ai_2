@@ -1,62 +1,62 @@
 /**
  * NewsSnap AI - Theme Color Palette
- * Light-mode primary palette with distinct badges for all 19 news categories.
+ * Editorial newsprint neutral ramp: warm paper surfaces, printer's ink text,
+ * restrained vermilion accent, and 19 muted category markers.
  */
 
 export const colors = {
-  // Brand colors
-  primary: '#1E40AF', // Deep Brand Blue
-  primaryLight: '#3B82F6',
-  primaryDark: '#1E3A8A',
-  accent: '#F97316', // Energetic Orange
+  // Brand & Editorial Accent (used sparingly for active selection & key actions)
+  primary: '#181613', // Deep Editorial Ink (primary controls & active nav)
+  primaryLight: '#3B3630',
+  primaryDark: '#0F0E0C',
+  accent: '#B93815', // Editorial Vermilion (highlights, selected states, live markers)
 
-  // Neutrals / Surface
-  background: '#FFFFFF',
-  surface: '#F8FAFC',
-  card: '#FFFFFF',
-  cardAlt: '#F1F5F9',
-  divider: '#E2E8F0',
-  border: '#CBD5E1',
+  // Warm Newsprint Neutral Ramp
+  background: '#FAF8F5', // Morning broadsheet paper
+  surface: '#F4F0E8', // Raised paper surface / grouped sections
+  card: '#FFFFFF', // Crisp article sheet
+  cardAlt: '#EFEBE2', // Secondary interactive chip / button surface
+  divider: 'rgba(24, 22, 19, 0.08)', // 8% ink hairline
+  border: 'rgba(24, 22, 19, 0.12)', // 12% ink hairline border
 
-  // Typography
-  textPrimary: '#0F172A', // Slate 900
-  textSecondary: '#475569', // Slate 600
-  textMuted: '#94A3B8', // Slate 400
-  textInverse: '#FFFFFF',
+  // Typography (Three distinct ink roles)
+  textPrimary: '#181613', // Printer's Ink
+  textSecondary: '#57524A', // Secondary editorial grey
+  textMuted: '#7D766B', // Meta, timestamps, captions (~4.5:1 contrast)
+  textInverse: '#FAF8F5',
 
-  // Feedback & Status
-  success: '#10B981',
-  warning: '#F59E0B',
-  error: '#EF4444',
-  info: '#3B82F6',
+  // Semantic Status (toned to sit inside the paper ramp)
+  success: '#15803D',
+  warning: '#B45309',
+  error: '#C22E2E',
+  info: '#1D4ED8',
 
-  // 19 News Content Categories
+  // 19 News Content Categories (used strictly for small category dots & labels)
   categories: {
-    national: '#2563EB', // Blue
-    international: '#4F46E5', // Indigo
-    politics: '#DC2626', // Red
-    business: '#059669', // Emerald
-    finance: '#10B981', // Green
-    sports: '#EA580C', // Orange
-    technology: '#7C3AED', // Purple
-    science: '#0891B2', // Cyan
-    automobile: '#D97706', // Amber
-    education: '#3B82F6', // Royal Blue
-    health: '#0D9488', // Teal
-    entertainment: '#DB2777', // Pink
-    lifestyle: '#E11D48', // Rose
-    crime: '#475569', // Slate
-    environment: '#15803D', // Forest Green
-    jobs: '#6366F1', // Violet
-    defence: '#334155', // Dark Slate
-    real_estate: '#B45309', // Warm Brown
-    opinion: '#8B5CF6', // Light Violet
+    national: '#1D4ED8',
+    international: '#4338CA',
+    politics: '#B91C1C',
+    business: '#047857',
+    finance: '#15803D',
+    sports: '#C2410C',
+    technology: '#6D28D9',
+    science: '#0E7490',
+    automobile: '#B45309',
+    education: '#2563EB',
+    health: '#0F766E',
+    entertainment: '#BE185D',
+    lifestyle: '#BE123C',
+    crime: '#475569',
+    environment: '#166534',
+    jobs: '#4F46E5',
+    defence: '#334155',
+    real_estate: '#92400E',
+    opinion: '#7C3AED',
   } as Record<string, string>,
 };
 
 export const getCategoryColor = (categorySlug?: string): string => {
-  if (!categorySlug) return colors.primary;
+  if (!categorySlug) return colors.accent;
   const slug = categorySlug.toLowerCase().trim();
-  return colors.categories[slug] || colors.primary;
+  return colors.categories[slug] || colors.accent;
 };
-

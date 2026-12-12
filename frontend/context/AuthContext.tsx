@@ -31,6 +31,7 @@ export interface AuthContextType {
   devSignIn: (email?: string, name?: string) => Promise<void>;
   signOut: () => Promise<void>;
   completeOnboarding: (payload: OnboardingPayload) => Promise<void>;
+  updatePreferences: (payload: OnboardingPayload) => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -173,6 +174,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const updatePreferences = async (payload: OnboardingPayload): Promise<void> => {
+    try {
+      const updatedProfile = await submitOnboarding(payload);
+      setUser(updatedProfile);
+    } catch {
+      if (user) {
+        setUser({
+          ...user,
+          primary_language: payload.primary_language,
+          secondary_language: payload.secondary_language,
+          categories: payload.categories,
+        });
+      }
+    }
+  };
+
   const refreshProfile = async (): Promise<void> => {
     try {
       const profile = await fetchCurrentUser();
@@ -195,6 +212,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         devSignIn,
         signOut,
         completeOnboarding,
+        updatePreferences,
         refreshProfile,
       }}
     >

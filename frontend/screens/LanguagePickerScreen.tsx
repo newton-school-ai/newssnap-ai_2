@@ -4,15 +4,15 @@
  */
 
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import { View, StyleSheet, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export const LanguagePickerScreen: React.FC = () => {
-  const { colors, spacing, typography } = useTheme();
-  const { currentLanguage, setLanguage, t } = useLanguage();
+  const { colors, spacing } = useTheme();
+  const { language, setLanguage } = useLanguage();
   const navigation = useNavigation();
 
   const handleSelectLanguage = async (code: string) => {
@@ -23,11 +23,11 @@ export const LanguagePickerScreen: React.FC = () => {
   return (
     <View style={[styles.container, { backgroundColor: colors.background, padding: spacing.lg }]}>
       <Text style={[styles.subtitle, { color: colors.textSecondary, marginBottom: spacing.md }]}>
-        Select your preferred language. All feed content and headlines will update dynamically.
+        Choose your primary reading language
       </Text>
 
       <LanguagePicker
-        selectedLanguage={currentLanguage}
+        selectedLanguage={language}
         onSelectLanguage={handleSelectLanguage}
       />
     </View>
@@ -45,4 +45,3 @@ const styles = StyleSheet.create({
 });
 
 export default LanguagePickerScreen;
-

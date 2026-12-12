@@ -1,6 +1,6 @@
 /**
  * NewsSnap AI - Bottom Tab Navigator
- * 4 Main Tabs: Feed, Search, Bookmarks, Profile.
+ * Quiet newsprint navigation chrome for Feed, Search, Bookmarks, and Profile.
  */
 
 import React from 'react';
@@ -34,18 +34,18 @@ export const TabNavigator: React.FC = () => {
           borderBottomColor: colors.divider,
         },
         headerTitleStyle: {
-          fontSize: typography.fontSizes.lg,
-          fontWeight: typography.fontWeights.bold,
+          fontSize: typography.fontSizes.md,
+          fontWeight: typography.fontWeights.semiBold,
           color: colors.textPrimary,
         },
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.textPrimary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.background,
           borderTopColor: colors.divider,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 88 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 10,
+          height: Platform.OS === 'ios' ? 84 : 64,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
@@ -59,11 +59,11 @@ export const TabNavigator: React.FC = () => {
         component={FeedScreen}
         options={{
           title: t('feed', 'Feed'),
-          headerTitle: 'NewsSnap AI',
-          tabBarIcon: ({ color, size, focused }) => (
+          headerTitle: 'NewsSnap',
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'newspaper' : 'newspaper-outline'}
-              size={size}
+              size={18}
               color={color}
             />
           ),
@@ -74,10 +74,10 @@ export const TabNavigator: React.FC = () => {
         component={SearchScreen}
         options={{
           title: t('search', 'Search'),
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'search' : 'search-outline'}
-              size={size}
+              size={18}
               color={color}
             />
           ),
@@ -88,10 +88,10 @@ export const TabNavigator: React.FC = () => {
         component={BookmarksScreen}
         options={{
           title: t('bookmarks', 'Bookmarks'),
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'bookmark' : 'bookmark-outline'}
-              size={size}
+              size={18}
               color={color}
             />
           ),
@@ -102,10 +102,10 @@ export const TabNavigator: React.FC = () => {
         component={ProfileScreen}
         options={{
           title: t('profile', 'Profile'),
-          tabBarIcon: ({ color, size, focused }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'person' : 'person-outline'}
-              size={size}
+              size={18}
               color={color}
             />
           ),
@@ -116,4 +116,3 @@ export const TabNavigator: React.FC = () => {
 };
 
 export default TabNavigator;
-

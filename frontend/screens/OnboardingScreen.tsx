@@ -1,8 +1,9 @@
 /**
- * NewsSnap AI - Onboarding Screen
+ * NewsSnap AI - 3-Step Onboarding Screen (Issue 29)
  * Displayed on first login only:
- * - Preferred news language selection
- * - Multi-category selection (minimum 3 required)
+ * Step 1: Welcome
+ * Step 2: Preferred news language (LanguagePicker)
+ * Step 3: Topic selection with minimum 3 categories (CategorySelector) -> Done
  */
 
 import React, { useState } from 'react';
@@ -18,36 +19,21 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 
 import { useAuth } from '../context/AuthContext';
-import { useLanguage, SUPPORTED_LANGUAGES } from '../context/LanguageContext';
+import { useLanguage } from '../context/LanguageContext';
+import LanguagePicker from '../components/LanguagePicker';
+import CategorySelector from '../components/CategorySelector';
 import Button from '../components/Button';
 import { colors, typography, spacing, borderRadius } from '../theme';
 
-const AVAILABLE_CATEGORIES = [
-  { slug: 'national', name: 'National' },
-  { slug: 'international', name: 'International' },
-  { slug: 'politics', name: 'Politics' },
-  { slug: 'business', name: 'Business' },
-  { slug: 'finance', name: 'Finance' },
-  { slug: 'sports', name: 'Sports' },
-  { slug: 'technology', name: 'Technology' },
-  { slug: 'science', name: 'Science' },
-  { slug: 'automobile', name: 'Automobile' },
-  { slug: 'education', name: 'Education' },
-  { slug: 'health', name: 'Health' },
-  { slug: 'entertainment', name: 'Entertainment' },
-  { slug: 'lifestyle', name: 'Lifestyle' },
-  { slug: 'crime', name: 'Crime' },
-  { slug: 'environment', name: 'Environment' },
-  { slug: 'jobs', name: 'Jobs' },
-  { slug: 'defence', name: 'Defence' },
-  { slug: 'real_estate', name: 'Real Estate' },
-  { slug: 'opinion', name: 'Opinion' },
-];
+export type OnboardingStep = 'welcome' | 'language' | 'categories';
+
+const STEPS: OnboardingStep[] = ['welcome', 'language', 'categories'];
 
 export const OnboardingScreen: React.FC = () => {
   const { completeOnboarding, isLoading } = useAuth();
   const { language, setLanguage, t } = useLanguage();
 
+  const [stepIndex, setStepIndex] = useState<number>(0);
   const [selectedLanguage, setSelectedLanguage] = useState<string>(language || 'en');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     'technology',
@@ -56,24 +42,30 @@ export const OnboardingScreen: React.FC = () => {
   ]);
   const [submitting, setSubmitting] = useState(false);
 
-  const toggleCategory = (slug: string) => {
-    if (selectedCategories.includes(slug)) {
-      setSelectedCategories(selectedCategories.filter((c) => c !== slug));
-    } else {
-      setSelectedCategories([...selectedCategories, slug]);
+  const currentStep = STEPS[stepIndex];
+
+  const handleLanguageSelect = async (code: string) => {
+    setSelectedLanguage(code);
+    await setLanguage(code);
+  };
+
+  const handleNext = () => {
+    if (stepIndex < STEPS.length - 1) {
+      setStepIndex(stepIndex + 1);
     }
   };
 
-  const handleLanguageChange = (code: string) => {
-    setSelectedLanguage(code);
-    setLanguage(code);
+  const handleBack = () => {
+    if (stepIndex > 0) {
+      setStepIndex(stepIndex - 1);
+    }
   };
 
-  const handleSubmit = async () => {
+  const handleFinish = async () => {
     if (selectedCategories.length < 3) {
       Alert.alert(
-        'Select More Categories',
-        'Please select at least 3 categories so we can personalize your news feed.'
+        'Select topics',
+        'Choose at least 3 topics so we can tailor your first edition'
       );
       return;
     }
@@ -84,8 +76,8 @@ export const OnboardingScreen: React.FC = () => {
         primary_language: selectedLanguage,
         categories: selectedCategories,
       });
-    } catch (e) {
-      Alert.alert('Onboarding Failed', 'Could not save preferences. Please try again.');
+    } catch {
+      Alert.alert('Could not save preferences', 'Please try again');
     } finally {
       setSubmitting(false);
     }
@@ -93,88 +85,131 @@ export const OnboardingScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('onboardingTitle', 'Personalize Your News')}</Text>
-          <Text style={styles.subtitle}>
-            {t('onboardingSubtitle', 'Select your preferred language and at least 3 topics to start.')}
+      {/* Step Progress Header */}
+      <View style={styles.progressHeader}>
+        <View style={styles.progressTopRow}>
+          {stepIndex > 0 ? (
+            <TouchableOpacity
+              onPress={handleBack}
+              style={styles.backBtn}
+              accessibilityLabel="Previous step"
+            >
+              <Ionicons name="chevron-back" size={18} color={colors.textPrimary} />
+              <Text style={styles.backText}>Back</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.backPlaceholder} />
+          )}
+
+          <Text style={styles.stepIndicator}>
+            Step {stepIndex + 1} of {STEPS.length}
           </Text>
         </View>
 
-        {/* Language Selection Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            <Ionicons name="language" size={18} color={colors.primary} /> Choose News Language
-          </Text>
-          <View style={styles.langGrid}>
-            {SUPPORTED_LANGUAGES.map((lang) => {
-              const isSelected = selectedLanguage === lang.code;
-              return (
-                <TouchableOpacity
-                  key={lang.code}
-                  style={[styles.langChip, isSelected && styles.langChipSelected]}
-                  onPress={() => handleLanguageChange(lang.code)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.langNative, isSelected && styles.langTextSelected]}>
-                    {lang.nativeName}
-                  </Text>
-                  <Text style={[styles.langEnglish, isSelected && styles.langTextSelected]}>
-                    {lang.name}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+        <View style={styles.progressTrack}>
+          <View
+            style={[
+              styles.progressFill,
+              { width: `${((stepIndex + 1) / STEPS.length) * 100}%` },
+            ]}
+          />
         </View>
+      </View>
 
-        {/* Category Selection Section */}
-        <View style={styles.section}>
-          <View style={styles.categoryTitleRow}>
-            <Text style={styles.sectionTitle}>
-              <Ionicons name="grid" size={18} color={colors.primary} /> Choose Topics
+      {/* Step Content */}
+      <View style={styles.body}>
+        {currentStep === 'welcome' && (
+          <View style={styles.welcomeContainer}>
+            <View style={styles.editionRow}>
+              <View style={styles.accentDot} />
+              <Text style={styles.editionText}>First edition setup</Text>
+            </View>
+            <Text style={styles.title}>
+              {t('onboardingTitle', 'Your morning briefing, distilled')}
             </Text>
-            <Text style={styles.categoryCounter}>
-              {selectedCategories.length}/3 selected
+            <Text style={styles.subtitle}>
+              Read verified sixty-word news cards in your preferred language, tuned around the topics you follow
             </Text>
-          </View>
 
-          <View style={styles.catGrid}>
-            {AVAILABLE_CATEGORIES.map((cat) => {
-              const isSelected = selectedCategories.includes(cat.slug);
-              return (
-                <TouchableOpacity
-                  key={cat.slug}
-                  style={[styles.catChip, isSelected && styles.catChipSelected]}
-                  onPress={() => toggleCategory(cat.slug)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons
-                    name={isSelected ? 'checkmark-circle' : 'add-circle-outline'}
-                    size={16}
-                    color={isSelected ? colors.textInverse : colors.primary}
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text style={[styles.catText, isSelected && styles.catTextSelected]}>
-                    {cat.name}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+            <View style={styles.overviewCard}>
+              <View style={styles.overviewRow}>
+                <View style={styles.iconBox}>
+                  <Ionicons name="language-outline" size={18} color={colors.textSecondary} />
+                </View>
+                <Text style={styles.overviewText}>Pick a primary language for your feed</Text>
+              </View>
+              <View style={styles.hairline} />
+              <View style={styles.overviewRow}>
+                <View style={styles.iconBox}>
+                  <Ionicons name="albums-outline" size={18} color={colors.textSecondary} />
+                </View>
+                <Text style={styles.overviewText}>Choose at least three news topics</Text>
+              </View>
+              <View style={styles.hairline} />
+              <View style={styles.overviewRow}>
+                <View style={styles.iconBox}>
+                  <Ionicons name="swap-vertical-outline" size={18} color={colors.textSecondary} />
+                </View>
+                <Text style={styles.overviewText}>Swipe vertically through daily stories</Text>
+              </View>
+            </View>
           </View>
-        </View>
-      </ScrollView>
+        )}
 
-      {/* Bottom Action Bar */}
+        {currentStep === 'language' && (
+          <View style={styles.stepContainer}>
+            <Text style={styles.title}>Reading language</Text>
+            <Text style={styles.subtitle}>
+              Stories and interface labels update immediately when you switch languages
+            </Text>
+            <View style={styles.pickerWrapper}>
+              <LanguagePicker
+                selectedLanguage={selectedLanguage}
+                onSelectLanguage={handleLanguageSelect}
+              />
+            </View>
+          </View>
+        )}
+
+        {currentStep === 'categories' && (
+          <ScrollView
+            style={styles.stepScroll}
+            contentContainerStyle={styles.categoriesScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={styles.title}>Choose your topics</Text>
+            <Text style={styles.subtitle}>
+              Select at least 3 topics to seed your personalized feed
+            </Text>
+            <View style={styles.selectorWrapper}>
+              <CategorySelector
+                selectedCategories={selectedCategories}
+                onChange={setSelectedCategories}
+                minSelected={3}
+                title="Available topics"
+              />
+            </View>
+          </ScrollView>
+        )}
+      </View>
+
+      {/* Bottom Primary Action */}
       <View style={styles.bottomBar}>
-        <Button
-          title={t('continue', 'Start Reading')}
-          onPress={handleSubmit}
-          loading={submitting || isLoading}
-          disabled={selectedCategories.length < 3}
-          style={styles.continueBtn}
-        />
+        {currentStep === 'categories' ? (
+          <Button
+            title={t('continue', 'Start reading')}
+            onPress={handleFinish}
+            loading={submitting || isLoading}
+            disabled={selectedCategories.length < 3}
+            style={styles.actionBtn}
+          />
+        ) : (
+          <Button
+            title="Continue"
+            onPress={handleNext}
+            style={styles.actionBtn}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -185,117 +220,137 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  scrollContent: {
-    padding: spacing.xl,
-    paddingBottom: 100,
+  progressHeader: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.base,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
   },
-  header: {
-    marginBottom: spacing.xl,
-  },
-  title: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.textPrimary,
-  },
-  subtitle: {
-    fontSize: typography.fontSizes.base,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-    lineHeight: 22,
-  },
-  section: {
-    marginBottom: spacing.xl,
-  },
-  sectionTitle: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  langGrid: {
+  progressTopRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  langChip: {
-    width: '31%',
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.divider,
     alignItems: 'center',
-  },
-  langChipSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  langNative: {
-    fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.textPrimary,
-  },
-  langEnglish: {
-    fontSize: typography.fontSizes.xs,
-    color: colors.textSecondary,
-  },
-  langTextSelected: {
-    color: colors.textInverse,
-  },
-  categoryTitleRow: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: spacing.md,
   },
-  categoryCounter: {
-    fontSize: typography.fontSizes.xs,
-    fontWeight: typography.fontWeights.semiBold,
-    color: colors.primary,
-  },
-  catGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  catChip: {
+  backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: colors.divider,
+    gap: spacing.xs,
   },
-  catChipSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  catText: {
+  backText: {
     fontSize: typography.fontSizes.sm,
     color: colors.textPrimary,
     fontWeight: typography.fontWeights.medium,
   },
-  catTextSelected: {
-    color: colors.textInverse,
-    fontWeight: typography.fontWeights.bold,
+  backPlaceholder: {
+    width: 48,
+  },
+  stepIndicator: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  progressTrack: {
+    height: 4,
+    backgroundColor: colors.cardAlt,
+    borderRadius: borderRadius.xs,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: colors.accent,
+  },
+  body: {
+    flex: 1,
+  },
+  welcomeContainer: {
+    flex: 1,
+    padding: spacing.xl,
+    justifyContent: 'center',
+  },
+  editionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  accentDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accent,
+  },
+  editionText: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    fontWeight: typography.fontWeights.medium,
+  },
+  stepContainer: {
+    flex: 1,
+    padding: spacing.xl,
+  },
+  stepScroll: {
+    flex: 1,
+  },
+  categoriesScrollContent: {
+    padding: spacing.xl,
+    paddingBottom: spacing.xxl,
+  },
+  title: {
+    fontSize: typography.fontSizes.xl,
+    fontWeight: typography.fontWeights.semiBold,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  subtitle: {
+    fontSize: typography.fontSizes.base,
+    color: colors.textSecondary,
+    lineHeight: 22,
+    marginBottom: spacing.lg,
+  },
+  overviewCard: {
+    backgroundColor: colors.card,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.xs,
+  },
+  overviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+  },
+  hairline: {
+    height: 1,
+    backgroundColor: colors.divider,
+  },
+  iconBox: {
+    width: 24,
+    alignItems: 'center',
+    marginRight: spacing.sm,
+  },
+  overviewText: {
+    flex: 1,
+    fontSize: typography.fontSizes.sm,
+    color: colors.textPrimary,
+  },
+  pickerWrapper: {
+    flex: 1,
+  },
+  selectorWrapper: {
+    marginTop: spacing.xs,
   },
   bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: colors.background,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
     padding: spacing.base,
   },
-  continueBtn: {
+  actionBtn: {
     width: '100%',
   },
 });
 
 export default OnboardingScreen;
-

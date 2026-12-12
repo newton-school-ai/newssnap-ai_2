@@ -30,8 +30,10 @@ export interface SwipeViewProps {
   likedArticles: Record<string, boolean>;
   bookmarkedArticles: Record<string, boolean>;
   onToggleLike: (articleId: string) => void;
+  onDoubleTapLike?: (articleId: string) => void;
   onToggleBookmark: (articleId: string) => void;
   onShare: (item: FeedItem) => void;
+  onOpenComments?: (item: FeedItem) => void;
   onReadMore: (item: FeedItem) => void;
   ListEmptyComponent?: React.ReactElement;
 }
@@ -46,8 +48,10 @@ export const SwipeView: React.FC<SwipeViewProps> = memo(({
   likedArticles,
   bookmarkedArticles,
   onToggleLike,
+  onDoubleTapLike,
   onToggleBookmark,
   onShare,
+  onOpenComments,
   onReadMore,
   ListEmptyComponent,
 }) => {
@@ -90,12 +94,24 @@ export const SwipeView: React.FC<SwipeViewProps> = memo(({
         isLiked={Boolean(likedArticles[item.article_id])}
         isBookmarked={Boolean(bookmarkedArticles[item.article_id])}
         onToggleLike={onToggleLike}
+        onDoubleTapLike={onDoubleTapLike}
         onToggleBookmark={onToggleBookmark}
         onShare={onShare}
+        onOpenComments={onOpenComments}
         onReadMore={onReadMore}
       />
     ),
-    [height, likedArticles, bookmarkedArticles, onToggleLike, onToggleBookmark, onShare, onReadMore]
+    [
+      height,
+      likedArticles,
+      bookmarkedArticles,
+      onToggleLike,
+      onDoubleTapLike,
+      onToggleBookmark,
+      onShare,
+      onOpenComments,
+      onReadMore,
+    ]
   );
 
   const keyExtractor = useCallback(

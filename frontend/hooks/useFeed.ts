@@ -15,6 +15,7 @@ import {
   trackShareArticle,
   trackReadArticle,
 } from '../api/feed';
+import { addReadingHistory } from '../api/users';
 import { useLanguage } from '../context/LanguageContext';
 
 export interface UseFeedResult {
@@ -29,8 +30,10 @@ export interface UseFeedResult {
   refresh: () => Promise<void>;
   loadMore: () => Promise<void>;
   toggleLike: (articleId: string) => Promise<void>;
+  doubleTapLike: (articleId: string) => Promise<void>;
   toggleBookmark: (articleId: string) => Promise<void>;
   shareSnap: (item: FeedItem) => Promise<void>;
+  incrementCommentCount: (articleId: string, delta?: number) => void;
   onViewableSnapChanged: (item: FeedItem, index: number) => void;
 }
 
@@ -49,7 +52,7 @@ export const useFeed = (): UseFeedResult => {
   const [bookmarkedArticles, setBookmarkedArticles] = useState<Record<string, boolean>>({});
 
   // View tracking state: tracks the currently focused snap and dwell start time
-  const currentViewedSnap = useRef<{ articleId: string; startTime: number } | null>(null);
+  const currentViewedSnap = useRef<{ item: FeedItem; startTime: number } | null>(null);
   const trackedViews = useRef<Set<string>>(new Set());
 
   /**
@@ -165,7 +168,8 @@ export const useFeed = (): UseFeedResult => {
 
       // Flush previous snap dwell time if view exceeded 1 second
       if (currentViewedSnap.current) {
-        const prevArticleId = currentViewedSnap.current.articleId;
+        const prevItem = currentViewedSnap.current.item;
+        const prevArticleId = prevItem.article_id;
         const dwellSeconds = Math.round((now - currentViewedSnap.current.startTime) / 1000);
 
         if (dwellSeconds >= 1 && !trackedViews.current.has(prevArticleId)) {
@@ -173,13 +177,22 @@ export const useFeed = (): UseFeedResult => {
           trackReadArticle(prevArticleId, dwellSeconds).catch(() => {
             // Silently ignore view telemetry failure
           });
+          addReadingHistory({
+            article_id: prevItem.article_id,
+            title: prevItem.title,
+            summary: prevItem.summary,
+            category: prevItem.category,
+            source: prevItem.source,
+            read_at: new Date().toISOString(),
+            time_spent_seconds: dwellSeconds,
+          }).catch(() => {});
         }
       }
 
       // Start timing current viewed snap
       if (item && item.article_id) {
         currentViewedSnap.current = {
-          articleId: item.article_id,
+          item,
           startTime: now,
         };
       }
@@ -197,6 +210,41 @@ export const useFeed = (): UseFeedResult => {
     } catch {
       // Keep optimistic state
     }
+  }, []);
+
+  /**
+   * Double-tap snap to like (only sets liked to true if not already liked).
+   */
+  const doubleTapLike = useCallback(
+    async (articleId: string) => {
+      if (likedArticles[articleId]) return;
+      setLikedArticles((prev) => ({ ...prev, [articleId]: true }));
+      try {
+        await toggleLikeArticle(articleId);
+      } catch {
+        // Keep optimistic state
+      }
+    },
+    [likedArticles]
+  );
+
+  /**
+   * Adjust local comment counter when user adds or deletes a comment.
+   */
+  const incrementCommentCount = useCallback((articleId: string, delta: number = 1) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.article_id !== articleId) return item;
+        const current = item.interaction_counts?.comments || 0;
+        return {
+          ...item,
+          interaction_counts: {
+            ...item.interaction_counts,
+            comments: Math.max(0, current + delta),
+          },
+        };
+      })
+    );
   }, []);
 
   /**
@@ -239,8 +287,10 @@ export const useFeed = (): UseFeedResult => {
     refresh,
     loadMore,
     toggleLike,
+    doubleTapLike,
     toggleBookmark,
     shareSnap,
+    incrementCommentCount,
     onViewableSnapChanged,
   };
 };

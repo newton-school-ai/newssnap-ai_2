@@ -1,5 +1,6 @@
 /**
  * NewsSnap AI - Search & Discovery Screen
+ * Editorial search input, quiet topic tags, and search state.
  */
 
 import React, { useState } from 'react';
@@ -8,72 +9,67 @@ import {
   Text,
   TextInput,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
 
 import { useLanguage } from '../context/LanguageContext';
-import { RootNavigationProp } from '../navigation/types';
-import CategoryBadge from '../components/CategoryBadge';
 import { colors, typography, spacing, borderRadius } from '../theme';
 
 const TRENDING_TOPICS = [
-  '#Chandrayaan',
-  '#Budget2026',
-  '#TechNews',
-  '#CricketWorldCup',
-  '#Startups',
-  '#AIRevolution',
+  'Chandrayaan',
+  'Union Budget',
+  'Semiconductors',
+  'Test Cricket',
+  'Electric Vehicles',
+  'Monsoon Forecast',
 ];
 
 export const SearchScreen: React.FC = () => {
-  const navigation = useNavigation<RootNavigationProp>();
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
 
   return (
     <View style={styles.container}>
-      {/* Search Input Bar */}
       <View style={styles.searchBarContainer}>
-        <Ionicons name="search" size={20} color={colors.textMuted} style={styles.searchIcon} />
+        <Ionicons name="search-outline" size={18} color={colors.textMuted} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
-          placeholder={t('searchPlaceholder', 'Search topics, sources, or keywords...')}
+          placeholder={t('searchPlaceholder', 'Search')}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
           clearButtonMode="while-editing"
         />
         {query.length > 0 && (
-          <TouchableOpacity onPress={() => setQuery('')}>
+          <TouchableOpacity onPress={() => setQuery('')} accessibilityLabel="Clear search">
             <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Trending Topics Carousel */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{t('trending', 'Trending Topics')}</Text>
+        <Text style={styles.sectionTitle}>{t('trending', 'Trending topics')}</Text>
         <View style={styles.tagsRow}>
-          {TRENDING_TOPICS.map((tag) => (
+          {TRENDING_TOPICS.map((topic) => (
             <TouchableOpacity
-              key={tag}
+              key={topic}
               style={styles.tagPill}
-              onPress={() => setQuery(tag.replace('#', ''))}
+              onPress={() => setQuery(topic)}
+              activeOpacity={0.75}
             >
-              <Text style={styles.tagText}>{tag}</Text>
+              <Text style={styles.tagText}>{topic}</Text>
             </TouchableOpacity>
           ))}
         </View>
       </View>
 
-      {/* Empty / Result State */}
       <View style={styles.emptyContainer}>
-        <Ionicons name="newspaper-outline" size={48} color={colors.textMuted} />
+        <Ionicons name="newspaper-outline" size={32} color={colors.textMuted} />
         <Text style={styles.emptyText}>
-          {query ? `Search results for "${query}" will appear here` : 'Type a query above to explore multi-language snaps'}
+          {query
+            ? `Stories matching "${query}"`
+            : 'Search stories across 12 Indian languages'}
         </Text>
       </View>
     </View>
@@ -89,13 +85,13 @@ const styles = StyleSheet.create({
   searchBarContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.base,
     borderWidth: 1,
-    borderColor: colors.divider,
-    height: 48,
-    marginBottom: spacing.base,
+    borderColor: colors.border,
+    height: 44,
+    marginBottom: spacing.lg,
   },
   searchIcon: {
     marginRight: spacing.sm,
@@ -109,9 +105,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   sectionTitle: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.textPrimary,
+    fontSize: typography.fontSizes.sm,
+    fontWeight: typography.fontWeights.medium,
+    color: colors.textSecondary,
     marginBottom: spacing.sm,
   },
   tagsRow: {
@@ -120,17 +116,17 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   tagPill: {
-    backgroundColor: `${colors.primary}10`,
+    backgroundColor: colors.card,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.full,
+    borderRadius: borderRadius.sm,
     borderWidth: 1,
-    borderColor: `${colors.primary}30`,
+    borderColor: colors.divider,
   },
   tagText: {
     fontSize: typography.fontSizes.sm,
-    color: colors.primary,
-    fontWeight: typography.fontWeights.medium,
+    color: colors.textPrimary,
+    fontWeight: typography.fontWeights.regular,
   },
   emptyContainer: {
     flex: 1,
@@ -139,7 +135,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   emptyText: {
-    fontSize: typography.fontSizes.base,
+    fontSize: typography.fontSizes.sm,
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: spacing.md,
@@ -147,4 +143,3 @@ const styles = StyleSheet.create({
 });
 
 export default SearchScreen;
-

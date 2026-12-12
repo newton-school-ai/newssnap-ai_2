@@ -1,6 +1,6 @@
 /**
  * NewsSnap AI - Native Stack Navigator
- * Manages push/pop transitions for Tab Navigator, Detail screens, and Modals.
+ * Manages push/pop transitions for Tab Navigator, Detail, Settings, History, and Modal screens.
  */
 
 import React from 'react';
@@ -10,6 +10,9 @@ import { RootStackParamList } from './types';
 import TabNavigator from './TabNavigator';
 import ArticleDetailScreen from '../screens/ArticleDetailScreen';
 import LanguagePickerScreen from '../screens/LanguagePickerScreen';
+import SettingsScreen from '../screens/SettingsScreen';
+import HistoryScreen from '../screens/HistoryScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 import { colors, typography } from '../theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -27,7 +30,8 @@ export const StackNavigator: React.FC = () => {
           fontWeight: typography.fontWeights.semiBold,
           color: colors.textPrimary,
         },
-        headerTintColor: colors.primary,
+        headerTintColor: colors.textPrimary,
+        headerShadowVisible: false,
         contentStyle: {
           backgroundColor: colors.background,
         },
@@ -42,15 +46,39 @@ export const StackNavigator: React.FC = () => {
         name="ArticleDetail"
         component={ArticleDetailScreen}
         options={({ route }) => ({
-          title: route.params.title || 'Article Detail',
+          title: route.params.title || 'Story',
           headerBackTitle: 'Back',
         })}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          title: 'Settings',
+          headerBackTitle: 'Profile',
+        }}
+      />
+      <Stack.Screen
+        name="History"
+        component={HistoryScreen}
+        options={{
+          title: 'Reading history',
+          headerBackTitle: 'Profile',
+        }}
+      />
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{
+          title: 'Notifications',
+          headerBackTitle: 'Profile',
+        }}
       />
       <Stack.Screen
         name="LanguagePicker"
         component={LanguagePickerScreen}
         options={{
-          title: 'Choose Language',
+          title: 'Reading language',
           presentation: 'modal',
         }}
       />
@@ -59,4 +87,3 @@ export const StackNavigator: React.FC = () => {
 };
 
 export default StackNavigator;
-

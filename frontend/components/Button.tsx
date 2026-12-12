@@ -1,5 +1,6 @@
 /**
  * NewsSnap AI - Reusable Button Component
+ * Consistent 8px control radius, 48px touch target, quiet hairline secondary states.
  */
 
 import React from 'react';
@@ -66,12 +67,12 @@ export const Button: React.FC<ButtonProps> = ({
       style={[styles.buttonBase, getButtonStyle(), disabled && styles.disabledButton, style]}
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.8}
+      activeOpacity={0.85}
     >
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' || variant === 'google' ? colors.primary : colors.textInverse}
+          color={variant === 'outline' || variant === 'google' ? colors.textPrimary : colors.textInverse}
         />
       ) : (
         <>
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.base,
     minHeight: 48,
   },
   primaryButton: {
@@ -100,28 +101,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   outlineButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   googleButton: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
   disabledButton: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   textBase: {
     fontSize: typography.fontSizes.base,
-    fontWeight: typography.fontWeights.semiBold,
+    fontWeight: typography.fontWeights.medium,
     textAlign: 'center',
   },
   primaryText: {
     color: colors.textInverse,
   },
   outlineText: {
-    color: colors.primary,
+    color: colors.textPrimary,
   },
   googleText: {
     color: colors.textPrimary,
@@ -129,4 +130,3 @@ const styles = StyleSheet.create({
 });
 
 export default Button;
-
