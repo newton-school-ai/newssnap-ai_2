@@ -97,6 +97,13 @@ class Settings(BaseSettings):
     MEILISEARCH_API_KEY: str = "newssnap_master_key"
     MEILISEARCH_INDEX_NAME: str = "articles"
 
+    # Data Retention & Cleanup (Issue 31)
+    CLEANUP_SOFT_DELETE_DAYS: int = 14
+    CLEANUP_HARD_DELETE_DAYS: int = 21
+    CLEANUP_HOUR_IST: int = 3
+    CLEANUP_MINUTE_IST: int = 0
+    SNAPS_IMAGE_DIR: str = "data/snaps"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @model_validator(mode="after")
