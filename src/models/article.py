@@ -84,6 +84,16 @@ class Article(Base, TimestampMixin):
         Float,
         nullable=True,
     )
+    is_archived = Column(
+        Boolean,
+        default=False,
+        nullable=False,
+        index=True,
+    )
+    archived_at = Column(
+        DateTime,
+        nullable=True,
+    )
 
     # Relationships
     source = relationship(
