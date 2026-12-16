@@ -7,6 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from src.config.database import get_db
+from src.config.settings import UserRole
 from src.models.user import User
 from src.utils.auth_utils import verify_token
 
@@ -83,3 +84,14 @@ def get_optional_current_user(token: str | None = Depends(oauth2_scheme), db: Se
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user")
 
     return user
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Dependency requiring the authenticated user to hold the ADMIN role."""
+    role_value = current_user.role.value if isinstance(current_user.role, UserRole) else str(current_user.role)
+    if role_value != UserRole.ADMIN.value:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required",
+        )
+    return current_user
