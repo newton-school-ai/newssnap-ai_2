@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 # Constants
 MAX_CONSECUTIVE_FAILURES = 5
 COOLDOWN_MINUTES = 30
+MAX_ERROR_LOG_ENTRIES = 100
 
 
 class ScrapePipeline:
@@ -54,6 +55,7 @@ class ScrapePipeline:
         self.cycle_count: int = 0
         self.last_cycle_time: Optional[datetime] = None
         self.cycle_history: List[Dict[str, Any]] = []
+        self.error_log: List[Dict[str, Any]] = []
 
     # ----------------------------------------------------------------------
     # Source Health Management
@@ -147,6 +149,7 @@ class ScrapePipeline:
         error_msg: str,
         db: Optional[Session] = None,
         now: Optional[datetime] = None,
+        stage: str = "scrape",
     ) -> None:
         """Record a failed scrape for a source. Marks unhealthy after 5 consecutive failures."""
         health = self._get_or_init_health(slug)
@@ -168,6 +171,22 @@ class ScrapePipeline:
         else:
             health["status"] = "degraded"
 
+        # Record structured failure entry (keep last 100 failures)
+        self.error_log.append(
+            {
+                "id": f"err-{int(fail_time.timestamp() * 1000)}-{len(self.error_log) + 1}",
+                "timestamp": fail_time.isoformat(),
+                "source_slug": slug,
+                "source_name": health.get("name", slug),
+                "stage": stage,
+                "error_message": error_msg,
+                "consecutive_failures": health["consecutive_failures"],
+                "status": health["status"],
+            }
+        )
+        if len(self.error_log) > MAX_ERROR_LOG_ENTRIES:
+            self.error_log = self.error_log[-MAX_ERROR_LOG_ENTRIES:]
+
         if db:
             try:
                 db_source = db.query(Source).filter(Source.slug == slug).first()
@@ -182,6 +201,15 @@ class ScrapePipeline:
                     db.rollback()
                 except Exception:
                     pass
+
+    def get_error_log(self, limit: int = MAX_ERROR_LOG_ENTRIES) -> List[Dict[str, Any]]:
+        """Return recent pipeline failures, most-recent first (up to MAX_ERROR_LOG_ENTRIES)."""
+        capped = max(1, min(limit, MAX_ERROR_LOG_ENTRIES))
+        return list(reversed(self.error_log[-capped:]))
+
+    def clear_error_log(self) -> None:
+        """Clear in-memory failure log."""
+        self.error_log.clear()
 
     # ----------------------------------------------------------------------
     # Database Helper Methods
