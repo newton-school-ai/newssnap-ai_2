@@ -141,9 +141,15 @@ def get_category_details(
     db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
     """
-    Get category details and its total article count.
+    Get category details and its total article count (cached in Redis).
     """
     slug = category_slug.lower().strip()
+    norm_lang = language.lower().strip() if (language and language.lower() not in ("all", "*")) else None
+    cache_key = f"categories:detail:{slug}:{norm_lang or 'all'}"
+    cached = get_cache(cache_key)
+    if cached is not None:
+        return cached
+
     cat = db.query(Category).filter(Category.slug == slug).first()
     if not cat:
         raise HTTPException(
@@ -155,16 +161,17 @@ def get_category_details(
         Article.category_id == cat.id,
         Article.is_duplicate.is_(False),
     )
-    norm_lang = language.lower().strip() if (language and language.lower() not in ("all", "*")) else None
     if norm_lang:
         art_query = art_query.filter(Article.language == norm_lang)
 
     count = art_query.scalar() or 0
 
-    return {
+    result = {
         "id": cat.id,
         "slug": cat.slug,
         "name": cat.name,
         "article_count": count,
         "is_active": cat.is_active,
     }
+    set_cache(cache_key, result, ttl_seconds=settings.CATEGORIES_CACHE_TTL_SECONDS)
+    return result

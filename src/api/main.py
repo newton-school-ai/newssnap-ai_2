@@ -9,11 +9,14 @@ from src.api.categories import router as categories_router
 from src.api.comments import router as comments_router
 from src.api.feed import router as feed_router
 from src.api.interactions import router as interactions_router
+from src.api.middleware import RateLimitMiddleware
 from src.api.search import router as search_router
 from src.api.sources import router as sources_router
 from src.api.stories import router as stories_router
 from src.api.trending import router as trending_router
 from src.api.users import router as users_router
+from src.config.settings import settings
+from src.utils.cache import get_redis_client
 
 app = FastAPI(
     title="NewsSnap AI API",
@@ -24,11 +27,12 @@ app = FastAPI(
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify allowed origins
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RateLimitMiddleware)
 
 # Include routers
 app.include_router(admin_router)
@@ -46,5 +50,12 @@ app.include_router(trending_router)
 
 @app.get("/health")
 def health_check():
-    """Basic health check endpoint."""
-    return {"status": "ok"}
+    """Production health check endpoint for load balancers and deployment probes."""
+    redis_client = get_redis_client()
+    cache_mode = "redis" if redis_client is not None else "in_memory_fallback"
+    return {
+        "status": "ok",
+        "service": "newssnap-api",
+        "version": app.version,
+        "cache": cache_mode,
+    }
