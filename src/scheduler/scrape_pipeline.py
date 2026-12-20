@@ -297,6 +297,12 @@ class ScrapePipeline:
                     search_indexer.index_batch(inserted_articles)
                 except Exception as e:
                     logger.debug(f"Auto-indexing articles for {source_slug} skipped: {e}")
+                try:
+                    from src.utils.cache import invalidate_all_content_caches
+
+                    invalidate_all_content_caches()
+                except Exception as e:
+                    logger.debug(f"Cache invalidation after store skipped: {e}")
         except Exception as e:
             db.rollback()
             logger.error(f"Error committing articles for {source_slug}: {e}")

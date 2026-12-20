@@ -97,6 +97,17 @@ class Settings(BaseSettings):
     MEILISEARCH_API_KEY: str = "newssnap_master_key"
     MEILISEARCH_INDEX_NAME: str = "articles"
 
+    # Caching & Performance (Issue 33)
+    FEED_CACHE_TTL_SECONDS: int = 300
+    SEARCH_CACHE_TTL_SECONDS: int = 120
+    CATEGORIES_CACHE_TTL_SECONDS: int = 300
+
+    # Rate Limiting & CORS (Issue 33)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_REQUESTS_PER_MINUTE: int = 100
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
+    ALLOWED_ORIGINS: list[str] = ["*"]
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @model_validator(mode="after")

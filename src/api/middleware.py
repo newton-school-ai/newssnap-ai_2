@@ -1,14 +1,19 @@
 """NewsSnap AI - API middleware and dependencies."""
 
+import time
 import uuid
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.config.database import get_db
+from src.config.settings import settings
 from src.models.user import User
 from src.utils.auth_utils import verify_token
+from src.utils.cache import increment_rate_limit
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token", auto_error=False)
 
@@ -83,3 +88,54 @@ def get_optional_current_user(token: str | None = Depends(oauth2_scheme), db: Se
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user")
 
     return user
+
+
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    """Enforce configurable per-user/IP API rate limiting (default: 100 req/min)."""
+
+    EXEMPT_PATHS = {"/health", "/docs", "/redoc", "/openapi.json"}
+
+    async def dispatch(self, request: Request, call_next):
+        if not settings.RATE_LIMIT_ENABLED or request.url.path in self.EXEMPT_PATHS:
+            return await call_next(request)
+
+        identifier = self._resolve_identifier(request)
+        limit = settings.RATE_LIMIT_REQUESTS_PER_MINUTE
+        window = settings.RATE_LIMIT_WINDOW_SECONDS
+
+        count, reset_at = increment_rate_limit(identifier, window_seconds=window)
+        remaining = max(0, limit - count)
+
+        if count > limit:
+            retry_after = max(1, reset_at - int(time.time()))
+            return JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                content={
+                    "detail": f"Rate limit exceeded: maximum {limit} requests per minute allowed.",
+                    "limit": limit,
+                    "retry_after_seconds": retry_after,
+                },
+                headers={
+                    "Retry-After": str(retry_after),
+                    "X-RateLimit-Limit": str(limit),
+                    "X-RateLimit-Remaining": "0",
+                    "X-RateLimit-Reset": str(reset_at),
+                },
+            )
+
+        response = await call_next(request)
+        response.headers["X-RateLimit-Limit"] = str(limit)
+        response.headers["X-RateLimit-Remaining"] = str(remaining)
+        response.headers["X-RateLimit-Reset"] = str(reset_at)
+        return response
+
+    @staticmethod
+    def _resolve_identifier(request: Request) -> str:
+        auth_header = request.headers.get("authorization") or ""
+        if auth_header.lower().startswith("bearer "):
+            token = auth_header[7:].strip()
+            payload = verify_token(token)
+            if payload and payload.get("sub"):
+                return f"user:{payload['sub']}"
+        client_host = request.client.host if request.client else "anonymous"
+        return f"ip:{client_host}"
