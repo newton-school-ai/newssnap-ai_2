@@ -92,10 +92,25 @@ class Settings(BaseSettings):
     BREAKING_NEWS_MAX_AGE_MINUTES: int = 30
     BREAKING_NEWS_VELOCITY_THRESHOLD: float = 0.5  # interactions per minute
 
+    # Push Notifications / FCM (Issue 30)
+    FIREBASE_CREDENTIALS_PATH: str = "firebase-credentials.json"
+    FCM_PROJECT_ID: str = ""
+    DAILY_DIGEST_HOUR_IST: int = 8
+    DAILY_DIGEST_MINUTE_IST: int = 0
+    DAILY_DIGEST_TOP_STORIES: int = 3
+    BREAKING_ALERT_CACHE_TTL_SECONDS: int = 86400  # 24 hours dedup
+
     # Meilisearch
     MEILISEARCH_URL: str = "http://localhost:7700"
     MEILISEARCH_API_KEY: str = "newssnap_master_key"
     MEILISEARCH_INDEX_NAME: str = "articles"
+
+    # Data Retention & Cleanup (Issue 31)
+    CLEANUP_SOFT_DELETE_DAYS: int = 14
+    CLEANUP_HARD_DELETE_DAYS: int = 21
+    CLEANUP_HOUR_IST: int = 3
+    CLEANUP_MINUTE_IST: int = 0
+    SNAPS_IMAGE_DIR: str = "data/snaps"
 
     # Caching & Performance (Issue 33)
     FEED_CACHE_TTL_SECONDS: int = 300

@@ -17,10 +17,12 @@ export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   ArticleDetail: { articleId: string; title: string; category?: string; summary?: string };
   LanguagePicker: undefined;
+  Settings: undefined;
+  History: undefined;
+  Notifications: undefined;
   Login: undefined;
   Onboarding: undefined;
 };
 
 export type RootNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 export type MainTabNavProp = BottomTabNavigationProp<MainTabParamList>;
-

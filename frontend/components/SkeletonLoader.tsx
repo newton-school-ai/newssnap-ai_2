@@ -1,10 +1,10 @@
 /**
  * NewsSnap AI - Skeleton Loader Component
- * Displays an animated shimmering placeholder matching the full-screen SnapCard layout.
+ * Calm editorial placeholder matching the SnapCard layout without distracting loops.
  */
 
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Animated, Easing, useWindowDimensions } from 'react-native';
 import { colors, spacing, borderRadius } from '../theme';
 
 interface SkeletonLoaderProps {
@@ -13,128 +13,48 @@ interface SkeletonLoaderProps {
 
 export const SkeletonLoader: React.FC<SkeletonLoaderProps> = () => {
   const { height } = useWindowDimensions();
-  const animatedValue = useRef(new Animated.Value(0.3)).current;
+  const fadeAnim = useRef(new Animated.Value(0.4)).current;
 
   useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(animatedValue, {
-          toValue: 0.8,
-          duration: 800,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animatedValue, {
-          toValue: 0.3,
-          duration: 800,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    animation.start();
-
-    return () => animation.stop();
-  }, [animatedValue]);
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [fadeAnim]);
 
   return (
-    <View style={[styles.container, { height }]}>
-      {/* Hero Image Skeleton */}
-      <Animated.View
-        style={[
-          styles.imageSkeleton,
-          { opacity: animatedValue, backgroundColor: colors.border },
-        ]}
-      />
+    <Animated.View style={[styles.container, { height, opacity: fadeAnim }]}>
+      {/* Hero Image Placeholder */}
+      <View style={styles.imageSkeleton} />
 
-      {/* Content Skeleton */}
+      {/* Content Area */}
       <View style={styles.contentContainer}>
-        {/* Badge & Source Bar */}
         <View style={styles.topBar}>
-          <Animated.View
-            style={[
-              styles.badgeSkeleton,
-              { opacity: animatedValue, backgroundColor: colors.border },
-            ]}
-          />
-          <Animated.View
-            style={[
-              styles.sourceSkeleton,
-              { opacity: animatedValue, backgroundColor: colors.border },
-            ]}
-          />
+          <View style={styles.badgeSkeleton} />
+          <View style={styles.sourceSkeleton} />
         </View>
 
-        {/* Title Skeleton (2 lines) */}
-        <Animated.View
-          style={[
-            styles.titleLine1,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.titleLine2,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
+        <View style={styles.titleLine1} />
+        <View style={styles.titleLine2} />
 
-        {/* Divider */}
         <View style={styles.divider} />
 
-        {/* Summary Skeleton (4 lines) */}
-        <Animated.View
-          style={[
-            styles.summaryLine,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.summaryLine,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.summaryLine,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.summaryLineShort,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
+        <View style={styles.summaryLine} />
+        <View style={styles.summaryLine} />
+        <View style={styles.summaryLine} />
+        <View style={styles.summaryLineShort} />
       </View>
 
-      {/* Interaction Bar Skeleton */}
+      {/* Quiet Bottom Action Bar Placeholder */}
       <View style={styles.bottomBar}>
-        <Animated.View
-          style={[
-            styles.actionSkeleton,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.actionSkeleton,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.actionSkeleton,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.actionSkeletonWide,
-            { opacity: animatedValue, backgroundColor: colors.border },
-          ]}
-        />
+        <View style={styles.actionSkeleton} />
+        <View style={styles.actionSkeleton} />
+        <View style={styles.actionSkeleton} />
+        <View style={styles.actionSkeletonWide} />
       </View>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -143,82 +63,88 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: colors.background,
     justifyContent: 'space-between',
-    paddingBottom: 24,
+    paddingBottom: spacing.xl,
   },
   imageSkeleton: {
     width: '100%',
-    height: '42%',
-    borderBottomLeftRadius: borderRadius.lg,
-    borderBottomRightRadius: borderRadius.lg,
+    height: '40%',
+    backgroundColor: colors.cardAlt,
   },
   contentContainer: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.base,
     flex: 1,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
+    marginBottom: spacing.base,
   },
   badgeSkeleton: {
-    width: 90,
+    width: 80,
     height: 24,
-    borderRadius: borderRadius.full,
+    borderRadius: borderRadius.sm,
+    backgroundColor: colors.cardAlt,
   },
   sourceSkeleton: {
-    width: 80,
+    width: 96,
     height: 16,
-    borderRadius: borderRadius.sm,
+    borderRadius: borderRadius.xs,
+    backgroundColor: colors.cardAlt,
   },
   titleLine1: {
     width: '100%',
-    height: 22,
-    borderRadius: borderRadius.sm,
-    marginBottom: spacing.xs,
+    height: 20,
+    borderRadius: borderRadius.xs,
+    backgroundColor: colors.cardAlt,
+    marginBottom: spacing.sm,
   },
   titleLine2: {
-    width: '70%',
-    height: 22,
-    borderRadius: borderRadius.sm,
-    marginBottom: spacing.md,
+    width: '72%',
+    height: 20,
+    borderRadius: borderRadius.xs,
+    backgroundColor: colors.cardAlt,
+    marginBottom: spacing.base,
   },
   divider: {
     height: 1,
     backgroundColor: colors.divider,
-    marginVertical: spacing.sm,
+    marginBottom: spacing.base,
   },
   summaryLine: {
     width: '100%',
-    height: 14,
+    height: 16,
     borderRadius: borderRadius.xs,
+    backgroundColor: colors.cardAlt,
     marginBottom: spacing.sm,
   },
   summaryLineShort: {
     width: '60%',
-    height: 14,
+    height: 16,
     borderRadius: borderRadius.xs,
-    marginBottom: spacing.sm,
+    backgroundColor: colors.cardAlt,
   },
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
   actionSkeleton: {
-    width: 50,
-    height: 32,
-    borderRadius: borderRadius.md,
+    width: 48,
+    height: 28,
+    borderRadius: borderRadius.base,
+    backgroundColor: colors.cardAlt,
   },
   actionSkeletonWide: {
-    width: 110,
-    height: 32,
-    borderRadius: borderRadius.md,
+    width: 88,
+    height: 28,
+    borderRadius: borderRadius.base,
+    backgroundColor: colors.cardAlt,
   },
 });
 
