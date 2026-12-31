@@ -15,7 +15,7 @@ export const ContentStatsPanel: React.FC<ContentStatsPanelProps> = ({ stats }) =
       <div className="panel">
         <div className="panel-header">
           <div>
-            <h2>Content by Language</h2>
+            <h2>Content by language</h2>
             <p className="panel-subtitle">
               {stats.totals.articles.toLocaleString()} articles ·{" "}
               {stats.totals.snaps.toLocaleString()} generated snaps
@@ -28,14 +28,16 @@ export const ContentStatsPanel: React.FC<ContentStatsPanelProps> = ({ stats }) =
             const pct = Math.round((lang.articles / maxLang) * 100);
             return (
               <li key={lang.language} className="bar-row">
-                <span>
-                  <strong>{lang.label}</strong>{" "}
-                  <span className="mono">({lang.language})</span>
+                <span className="bar-label">
+                  <span>{lang.label}</span>
+                  <span className="mono" style={{ color: "var(--text-muted)" }}>
+                    {lang.language}
+                  </span>
                 </span>
                 <div className="bar-track" aria-hidden="true">
                   <div className="bar-fill" style={{ inlineSize: `${pct}%` }} />
                 </div>
-                <span className="num" style={{ textAlign: "end" }}>
+                <span className="num mono" style={{ textAlign: "end" }}>
                   {lang.articles.toLocaleString()}
                 </span>
               </li>
@@ -47,27 +49,26 @@ export const ContentStatsPanel: React.FC<ContentStatsPanelProps> = ({ stats }) =
       <div className="panel">
         <div className="panel-header">
           <div>
-            <h2>Content by Category</h2>
+            <h2>Top categories</h2>
             <p className="panel-subtitle">
-              Top active news categories ({stats.totals.duplicate_articles.toLocaleString()}{" "}
-              duplicates filtered)
+              {stats.totals.duplicate_articles.toLocaleString()} duplicate articles filtered
             </p>
           </div>
         </div>
 
         {topCategories.length === 0 ? (
-          <p className="panel-subtitle">No categories indexed yet.</p>
+          <p className="panel-subtitle">No categories indexed yet</p>
         ) : (
           <ul className="bar-list">
             {topCategories.map((cat) => {
               const pct = Math.round((cat.articles / maxCat) * 100);
               return (
                 <li key={cat.category} className="bar-row">
-                  <span>{cat.name}</span>
+                  <span className="bar-label">{cat.name}</span>
                   <div className="bar-track" aria-hidden="true">
                     <div className="bar-fill" style={{ inlineSize: `${pct}%` }} />
                   </div>
-                  <span className="num" style={{ textAlign: "end" }}>
+                  <span className="num mono" style={{ textAlign: "end" }}>
                     {cat.articles.toLocaleString()}
                   </span>
                 </li>

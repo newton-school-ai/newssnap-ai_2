@@ -66,13 +66,13 @@ export const SourceHealthTable: React.FC<SourceHealthTableProps> = ({ sources })
     <section id="source-health" className="panel" aria-labelledby="source-health-heading">
       <div className="panel-header">
         <div>
-          <h2 id="source-health-heading">Source Health</h2>
+          <h2 id="source-health-heading">Source health</h2>
           <p className="panel-subtitle">
-            Scraper availability, cooldown state, last scrape timestamp, and cumulative error count
+            Scraper availability, last run time, ingested volume, and failure streaks
           </p>
         </div>
 
-        <div className="filter-bar" role="group" aria-label="Filter sources by status">
+        <div className="segmented" role="group" aria-label="Filter sources by status">
           {["all", "healthy", "degraded", "unhealthy"].map((key) => (
             <button
               key={key}
@@ -99,14 +99,11 @@ export const SourceHealthTable: React.FC<SourceHealthTableProps> = ({ sources })
       >
         <table className="data-table responsive-stacked">
           <caption id="source-table-caption">
-            Registered news sources and live scraping health status
+            Registered news publications and live scraping status
           </caption>
           <thead>
             <tr>
-              <th
-                scope="col"
-                aria-sort={sortKey === "name" ? sortDir : undefined}
-              >
+              <th scope="col" aria-sort={sortKey === "name" ? sortDir : undefined}>
                 <button
                   type="button"
                   className="sort-btn"
@@ -117,10 +114,7 @@ export const SourceHealthTable: React.FC<SourceHealthTableProps> = ({ sources })
                   <span className="sort-indicator" aria-hidden="true" />
                 </button>
               </th>
-              <th
-                scope="col"
-                aria-sort={sortKey === "status" ? sortDir : undefined}
-              >
+              <th scope="col" aria-sort={sortKey === "status" ? sortDir : undefined}>
                 <button
                   type="button"
                   className="sort-btn"
@@ -131,24 +125,18 @@ export const SourceHealthTable: React.FC<SourceHealthTableProps> = ({ sources })
                   <span className="sort-indicator" aria-hidden="true" />
                 </button>
               </th>
-              <th
-                scope="col"
-                aria-sort={sortKey === "last_scrape_time" ? sortDir : undefined}
-              >
+              <th scope="col" aria-sort={sortKey === "last_scrape_time" ? sortDir : undefined}>
                 <button
                   type="button"
                   className="sort-btn"
                   aria-description="Sortable"
-                  onClick={() => handleSort("last_scrape_time", "Last Scrape")}
+                  onClick={() => handleSort("last_scrape_time", "Last scrape")}
                 >
-                  <span>Last Scrape</span>
+                  <span>Last scrape</span>
                   <span className="sort-indicator" aria-hidden="true" />
                 </button>
               </th>
-              <th
-                scope="col"
-                aria-sort={sortKey === "articles_scraped" ? sortDir : undefined}
-              >
+              <th scope="col" aria-sort={sortKey === "articles_scraped" ? sortDir : undefined}>
                 <button
                   type="button"
                   className="sort-btn"
@@ -159,10 +147,7 @@ export const SourceHealthTable: React.FC<SourceHealthTableProps> = ({ sources })
                   <span className="sort-indicator" aria-hidden="true" />
                 </button>
               </th>
-              <th
-                scope="col"
-                aria-sort={sortKey === "error_count" ? sortDir : undefined}
-              >
+              <th scope="col" aria-sort={sortKey === "error_count" ? sortDir : undefined}>
                 <button
                   type="button"
                   className="sort-btn"
@@ -173,40 +158,49 @@ export const SourceHealthTable: React.FC<SourceHealthTableProps> = ({ sources })
                   <span className="sort-indicator" aria-hidden="true" />
                 </button>
               </th>
-              <th scope="col">Last Error</th>
+              <th scope="col">Last error</th>
             </tr>
           </thead>
           <tbody>
             {filteredAndSorted.length === 0 ? (
               <tr>
-                <td colSpan={6}>No sources match the selected filter.</td>
+                <td colSpan={6}>No sources match the selected filter</td>
               </tr>
             ) : (
               filteredAndSorted.map((source) => (
                 <tr key={source.slug}>
                   <td data-label="Source">
-                    <strong>{source.name}</strong>
-                    <div className="mono">{source.slug}</div>
+                    <div style={{ fontWeight: 500 }}>{source.name}</div>
+                    <div className="mono" style={{ color: "var(--text-muted)" }}>
+                      {source.slug}
+                    </div>
                   </td>
                   <td data-label="Status">
                     <span className={`status-badge status-${source.status.toLowerCase()}`}>
+                      <span className="status-dot" aria-hidden="true" />
                       {source.status}
                     </span>
                   </td>
-                  <td data-label="Last Scrape" className="num">
-                    {formatTimestamp(source.last_scrape_time)}
+                  <td data-label="Last scrape" className="num">
+                    {source.last_scrape_time ? (
+                      <time dateTime={source.last_scrape_time}>
+                        {formatTimestamp(source.last_scrape_time)}
+                      </time>
+                    ) : (
+                      <span style={{ color: "var(--text-muted)" }}>Never</span>
+                    )}
                   </td>
-                  <td data-label="Articles" data-type="number" className="num">
+                  <td data-label="Articles" data-type="number" className="num mono">
                     {source.articles_scraped.toLocaleString()}
                   </td>
-                  <td data-label="Errors" data-type="number" className="num">
+                  <td data-label="Errors" data-type="number" className="num mono">
                     {source.error_count} ({Math.round(source.error_rate * 100)}%)
                   </td>
-                  <td data-label="Last Error">
+                  <td data-label="Last error">
                     {source.last_error ? (
                       <span className="mono">{source.last_error}</span>
                     ) : (
-                      "—"
+                      <span style={{ color: "var(--text-muted)" }}>—</span>
                     )}
                   </td>
                 </tr>

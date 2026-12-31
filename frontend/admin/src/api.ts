@@ -1,6 +1,8 @@
 import type { AdminDashboardResponse } from "./types";
 
 const TOKEN_STORAGE_KEY = "newssnap_admin_jwt";
+const RENDER_ADMIN_HOST = "newssnap-admin.onrender.com";
+const RENDER_API_FALLBACK = "https://newssnap-ai-2.onrender.com";
 
 export class AdminApiError extends Error {
   status: number;
@@ -33,7 +35,13 @@ export function saveAdminToken(token: string): void {
 function getApiBase(): string {
   const configured =
     (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL;
-  return configured ? configured.replace(/\/+$/, "") : "";
+  if (configured && configured.trim()) {
+    return configured.trim().replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined" && window.location.hostname === RENDER_ADMIN_HOST) {
+    return RENDER_API_FALLBACK;
+  }
+  return "";
 }
 
 async function requestJson<T>(
@@ -52,20 +60,36 @@ async function requestJson<T>(
     headers,
   });
 
+  const rawText = await response.text();
+  let parsed: unknown = null;
+
+  if (rawText.trim()) {
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = null;
+    }
+  }
+
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;
-    try {
-      const errBody = (await response.json()) as { detail?: string };
-      if (errBody.detail) {
-        detail = errBody.detail;
+    if (parsed && typeof parsed === "object" && "detail" in parsed) {
+      const maybeDetail = (parsed as { detail?: unknown }).detail;
+      if (typeof maybeDetail === "string" && maybeDetail.trim()) {
+        detail = maybeDetail;
       }
-    } catch {
-      // ignore non-JSON body
     }
     throw new AdminApiError(detail, response.status);
   }
 
-  return (await response.json()) as T;
+  if (parsed === null) {
+    throw new AdminApiError(
+      "Received an empty or non-JSON response from the API server.",
+      response.status
+    );
+  }
+
+  return parsed as T;
 }
 
 export function fetchAdminDashboard(

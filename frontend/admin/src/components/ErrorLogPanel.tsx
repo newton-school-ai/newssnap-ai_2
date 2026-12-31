@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import type { ErrorLogPayload } from "../types";
+import { TrashIcon } from "./Icons";
 
 interface ErrorLogPanelProps {
   errorLog: ErrorLogPayload;
@@ -42,9 +43,9 @@ export const ErrorLogPanel: React.FC<ErrorLogPanelProps> = ({
     <section id="error-log" className="panel" aria-labelledby="error-log-heading">
       <div className="panel-header">
         <div>
-          <h2 id="error-log-heading">Error Log (Last 100 Failures)</h2>
+          <h2 id="error-log-heading">Error log</h2>
           <p className="panel-subtitle">
-            Showing {filteredErrors.length} of {errorLog.returned} recorded failures across{" "}
+            Showing {filteredErrors.length} of {errorLog.returned} recent failures across{" "}
             {errorLog.sources_affected} source(s)
           </p>
         </div>
@@ -57,8 +58,8 @@ export const ErrorLogPanel: React.FC<ErrorLogPanelProps> = ({
             id="error-filter-input"
             type="search"
             className="text-input"
-            style={{ inlineSize: "230px", minBlockSize: "36px" }}
-            placeholder="Filter by source or message"
+            style={{ inlineSize: "220px", minBlockSize: "36px" }}
+            placeholder="Filter errors"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -68,7 +69,8 @@ export const ErrorLogPanel: React.FC<ErrorLogPanelProps> = ({
             disabled={clearing || errorLog.errors.length === 0}
             onClick={() => void onClearErrors()}
           >
-            {clearing ? "Clearing..." : "Clear Log"}
+            <TrashIcon />
+            <span>{clearing ? "Clearing" : "Clear log"}</span>
           </button>
         </div>
       </div>
@@ -81,7 +83,7 @@ export const ErrorLogPanel: React.FC<ErrorLogPanelProps> = ({
       >
         <table className="data-table responsive-stacked">
           <caption id="error-log-caption">
-            Recent scraping and pipeline failure events (capped at last 100 entries)
+            Recent scraping and pipeline failures (last 100 entries)
           </caption>
           <thead>
             <tr>
@@ -89,31 +91,35 @@ export const ErrorLogPanel: React.FC<ErrorLogPanelProps> = ({
               <th scope="col">Source</th>
               <th scope="col">Stage</th>
               <th scope="col">Streak</th>
-              <th scope="col">Error Message</th>
+              <th scope="col">Message</th>
             </tr>
           </thead>
           <tbody>
             {filteredErrors.length === 0 ? (
               <tr>
-                <td colSpan={5}>No pipeline failures recorded.</td>
+                <td colSpan={5} style={{ color: "var(--text-muted)" }}>
+                  No pipeline failures recorded
+                </td>
               </tr>
             ) : (
               filteredErrors.map((err) => (
                 <tr key={err.id}>
                   <td data-label="Timestamp" className="num">
-                    {formatErrorTime(err.timestamp)}
+                    <time dateTime={err.timestamp}>{formatErrorTime(err.timestamp)}</time>
                   </td>
                   <td data-label="Source">
-                    <strong>{err.source_name}</strong>
-                    <div className="mono">{err.source_slug}</div>
+                    <div style={{ fontWeight: 500 }}>{err.source_name}</div>
+                    <div className="mono" style={{ color: "var(--text-muted)" }}>
+                      {err.source_slug}
+                    </div>
                   </td>
                   <td data-label="Stage">
                     <span className="status-badge status-degraded">{err.stage}</span>
                   </td>
-                  <td data-label="Streak" className="num">
+                  <td data-label="Streak" className="num mono">
                     {err.consecutive_failures}
                   </td>
-                  <td data-label="Error Message" className="mono">
+                  <td data-label="Message" className="mono">
                     {err.error_message}
                   </td>
                 </tr>

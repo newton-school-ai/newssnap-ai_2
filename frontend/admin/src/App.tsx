@@ -9,16 +9,44 @@ import {
 } from "./api";
 import { ContentStatsPanel } from "./components/ContentStatsPanel";
 import { ErrorLogPanel } from "./components/ErrorLogPanel";
+import {
+  ActivityIcon,
+  AlertIcon,
+  BrandMark,
+  ChartIcon,
+  EyeIcon,
+  EyeOffIcon,
+  KeyIcon,
+  LayersIcon,
+  LogOutIcon,
+  MoonIcon,
+  PauseIcon,
+  PlayIcon,
+  RefreshIcon,
+  ServerIcon,
+  SunIcon,
+} from "./components/Icons";
 import { SourceHealthTable } from "./components/SourceHealthTable";
 import { SystemHealthPanel } from "./components/SystemHealthPanel";
 import { ThroughputChart } from "./components/ThroughputChart";
 import type { AdminDashboardResponse } from "./types";
 
 const AUTO_REFRESH_SECONDS = 60;
+const THEME_STORAGE_KEY = "newssnap_admin_theme";
+
+type ThemeMode = "dark" | "light";
+
+function getInitialTheme(): ThemeMode {
+  if (typeof window === "undefined") return "dark";
+  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
 
 export const App: React.FC = () => {
   const [token, setToken] = useState<string>(() => getStoredAdminToken());
   const [tokenDraft, setTokenDraft] = useState<string>(() => getStoredAdminToken());
+  const [showToken, setShowToken] = useState<boolean>(false);
   const [hours, setHours] = useState<number>(24);
   const [data, setData] = useState<AdminDashboardResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -29,6 +57,13 @@ export const App: React.FC = () => {
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [triggering, setTriggering] = useState<boolean>(false);
   const [clearingErrors, setClearingErrors] = useState<boolean>(false);
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [activeSection, setActiveSection] = useState<string>("throughput");
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
 
   const loadDashboard = useCallback(
     async (activeToken: string, lookbackHours: number) => {
@@ -45,15 +80,21 @@ export const App: React.FC = () => {
         setData(res);
         setAuthRequired(false);
         setSecondsLeft(AUTO_REFRESH_SECONDS);
-        setLastUpdated(new Date().toLocaleTimeString());
+        setLastUpdated(
+          new Date().toLocaleTimeString(undefined, {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })
+        );
       } catch (err) {
         if (err instanceof AdminApiError && (err.status === 401 || err.status === 403)) {
           setAuthRequired(true);
           setData(null);
           setError(
             err.status === 403
-              ? "Access denied: an admin role account JWT is required."
-              : "Authentication required: provide a valid admin Bearer JWT."
+              ? "Access denied. An admin role JWT is required"
+              : "Authentication required. Provide a valid admin Bearer JWT"
           );
         } else {
           setError(err instanceof Error ? err.message : "Failed to load dashboard telemetry");
@@ -65,14 +106,12 @@ export const App: React.FC = () => {
     []
   );
 
-  // Initial load & when token/hours change
   useEffect(() => {
     if (token.trim()) {
       void loadDashboard(token, hours);
     }
   }, [token, hours, loadDashboard]);
 
-  // 60-second auto-refresh ticker
   useEffect(() => {
     if (!autoRefreshEnabled || authRequired || !token.trim()) {
       return undefined;
@@ -133,44 +172,214 @@ export const App: React.FC = () => {
     }
   };
 
+  const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+
+  if (authRequired) {
+    return (
+      <main className="auth-viewport">
+        <section className="auth-gate" aria-labelledby="admin-auth-heading">
+          <div className="auth-brand">
+            <div className="brand-row" style={{ paddingInline: 0 }}>
+              <BrandMark size={22} />
+              <div className="brand-wordmark">
+                <span className="brand-title">NewsSnap AI</span>
+                <span className="brand-tag">Pipeline operations</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-ghost"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </div>
+
+          <div>
+            <h1 id="admin-auth-heading" style={{ margin: 0, fontSize: "20px", fontWeight: 500 }}>
+              Operator sign in
+            </h1>
+            <p className="panel-subtitle">
+              Enter an administrator Bearer JWT to inspect scraper health, ingestion throughput, and system telemetry
+            </p>
+          </div>
+
+          {error && (
+            <div className="alert-banner" role="alert">
+              <AlertIcon />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleAuthSubmit}>
+            <div className="form-field">
+              <label htmlFor="admin-jwt-input">Admin Bearer token</label>
+              <div className="input-with-action">
+                <input
+                  id="admin-jwt-input"
+                  type={showToken ? "text" : "password"}
+                  className="text-input"
+                  placeholder="eyJhbGciOiJIUzI1NiIs..."
+                  aria-describedby="admin-jwt-hint"
+                  autoComplete="off"
+                  required
+                  value={tokenDraft}
+                  onChange={(e) => setTokenDraft(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="input-toggle-btn"
+                  aria-label={showToken ? "Hide token" : "Show token"}
+                  onClick={() => setShowToken((prev) => !prev)}
+                >
+                  {showToken ? <EyeOffIcon /> : <EyeIcon />}
+                </button>
+              </div>
+              <span id="admin-jwt-hint" className="form-hint">
+                Stored locally in browser storage for authenticated dashboard requests
+              </span>
+            </div>
+            <button type="submit" className="btn-primary" style={{ inlineSize: "100%" }}>
+              <KeyIcon />
+              <span>Open console</span>
+            </button>
+          </form>
+        </section>
+      </main>
+    );
+  }
+
   return (
-    <>
+    <div className="app-shell">
       <a className="skip-link" href="#dashboard-main-heading">
         Skip to content
       </a>
 
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand-block">
-            <h1 id="dashboard-main-heading" tabIndex={-1}>
-              NewsSnap AI · Pipeline Operations
-            </h1>
-            <p className="brand-subtitle">
-              Real-time scraper health, throughput, content metrics, and infrastructure status
-            </p>
+      <aside className="sidebar" aria-label="Operations navigation">
+        <div className="brand-row">
+          <BrandMark size={20} />
+          <div className="brand-wordmark">
+            <span className="brand-title">NewsSnap AI</span>
+            <span className="brand-tag">Control desk</span>
           </div>
+        </div>
 
-          {!authRequired && (
-            <div className="topbar-controls">
-              <span className="refresh-pill" aria-live="off">
-                {autoRefreshEnabled
-                  ? `Auto-refresh in ${secondsLeft}s`
-                  : "Auto-refresh paused"}
-                {lastUpdated ? ` · Updated ${lastUpdated}` : ""}
+        <nav className="sidebar-section" aria-label="Dashboard sections">
+          <span className="sidebar-label">Telemetry</span>
+          <a
+            href="#throughput"
+            className={`nav-link${activeSection === "throughput" ? " is-active" : ""}`}
+            aria-current={activeSection === "throughput" ? "location" : undefined}
+            onClick={() => setActiveSection("throughput")}
+          >
+            <ChartIcon />
+            <span>Throughput</span>
+            {data && (
+              <span className="nav-count">{data.throughput.total_articles.toLocaleString()}</span>
+            )}
+          </a>
+          <a
+            href="#source-health"
+            className={`nav-link${activeSection === "source-health" ? " is-active" : ""}`}
+            aria-current={activeSection === "source-health" ? "location" : undefined}
+            onClick={() => setActiveSection("source-health")}
+          >
+            <ActivityIcon />
+            <span>Sources</span>
+            {data && (
+              <span className="nav-count">
+                {data.source_health.summary.healthy_sources}/{data.source_health.summary.total_sources}
               </span>
+            )}
+          </a>
+          <a
+            href="#content-stats"
+            className={`nav-link${activeSection === "content-stats" ? " is-active" : ""}`}
+            aria-current={activeSection === "content-stats" ? "location" : undefined}
+            onClick={() => setActiveSection("content-stats")}
+          >
+            <LayersIcon />
+            <span>Content</span>
+          </a>
+          <a
+            href="#system-health"
+            className={`nav-link${activeSection === "system-health" ? " is-active" : ""}`}
+            aria-current={activeSection === "system-health" ? "location" : undefined}
+            onClick={() => setActiveSection("system-health")}
+          >
+            <ServerIcon />
+            <span>Infrastructure</span>
+          </a>
+          <a
+            href="#error-log"
+            className={`nav-link${activeSection === "error-log" ? " is-active" : ""}`}
+            aria-current={activeSection === "error-log" ? "location" : undefined}
+            onClick={() => setActiveSection("error-log")}
+          >
+            <AlertIcon />
+            <span>Errors</span>
+            {data && <span className="nav-count">{data.error_log.total_recorded}</span>}
+          </a>
+        </nav>
+
+        <div className="sidebar-footer">
+          {data?.admin && (
+            <div className="operator-card">
+              <span className="operator-name">{data.admin.name}</span>
+              <span className="operator-email">{data.admin.email}</span>
+            </div>
+          )}
+          <div className="sidebar-actions">
+            <button type="button" onClick={handleSignOut}>
+              <LogOutIcon />
+              <span>Sign out</span>
+            </button>
+            <button
+              type="button"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="workspace">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <div className="page-heading">
+              <h1 id="dashboard-main-heading" tabIndex={-1}>
+                Pipeline Operations
+              </h1>
+              <div className="page-meta">
+                <span className={`live-dot${autoRefreshEnabled ? "" : " is-paused"}`} aria-hidden="true" />
+                <span>
+                  {autoRefreshEnabled
+                    ? `Live sync in ${secondsLeft}s`
+                    : "Sync paused"}
+                  {lastUpdated ? ` · Last updated ${lastUpdated}` : ""}
+                </span>
+              </div>
+            </div>
+
+            <div className="topbar-controls">
               <button
                 type="button"
                 aria-pressed={autoRefreshEnabled}
                 onClick={() => setAutoRefreshEnabled((prev) => !prev)}
               >
-                {autoRefreshEnabled ? "Pause 60s Sync" : "Resume 60s Sync"}
+                {autoRefreshEnabled ? <PauseIcon /> : <PlayIcon />}
+                <span>{autoRefreshEnabled ? "Pause sync" : "Resume sync"}</span>
               </button>
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => void loadDashboard(token, hours)}
               >
-                {loading ? "Refreshing..." : "Refresh Now"}
+                <RefreshIcon />
+                <span>{loading ? "Syncing" : "Refresh"}</span>
               </button>
               <button
                 type="button"
@@ -178,148 +387,99 @@ export const App: React.FC = () => {
                 disabled={triggering}
                 onClick={() => void handleTriggerScrape()}
               >
-                {triggering ? "Running Scrape..." : "Trigger Scrape"}
+                <PlayIcon />
+                <span>{triggering ? "Scraping" : "Trigger scrape"}</span>
               </button>
-              <button type="button" onClick={handleSignOut}>
-                Sign Out
-              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="dashboard-main">
+          {error && (
+            <div className="alert-banner" role="alert">
+              <AlertIcon />
+              <span>{error}</span>
             </div>
           )}
-        </div>
-      </header>
 
-      {!authRequired && (
-        <nav className="section-nav" aria-label="Dashboard sections">
-          <ul>
-            <li>
-              <a href="#source-health">Source Health</a>
-            </li>
-            <li>
-              <a href="#throughput">Throughput</a>
-            </li>
-            <li>
-              <a href="#content-stats">Content Stats</a>
-            </li>
-            <li>
-              <a href="#system-health">System Health</a>
-            </li>
-            <li>
-              <a href="#error-log">Error Log</a>
-            </li>
-          </ul>
-        </nav>
-      )}
+          {data ? (
+            <>
+              <section className="kpi-grid" aria-label="Pipeline key metrics">
+                <div className="kpi-card">
+                  <div className="kpi-label">Healthy sources</div>
+                  <div className="kpi-value is-accent">
+                    {data.source_health.summary.healthy_sources} /{" "}
+                    {data.source_health.summary.total_sources}
+                  </div>
+                  <div className="kpi-meta">
+                    {data.source_health.summary.unhealthy_sources} unhealthy ·{" "}
+                    {data.source_health.summary.degraded_sources} degraded
+                  </div>
+                </div>
 
-      <main className="dashboard-main">
-        {error && (
-          <div className="alert-banner" role="alert">
-            {error}
-          </div>
-        )}
+                <div className="kpi-card">
+                  <div className="kpi-label">Ingested ({hours}h)</div>
+                  <div className="kpi-value">
+                    {data.throughput.total_articles.toLocaleString()}
+                  </div>
+                  <div className="kpi-meta">
+                    Avg {data.throughput.avg_per_hour}/hr · Peak {data.throughput.peak_per_hour}/hr
+                  </div>
+                </div>
 
-        {authRequired ? (
-          <section className="panel auth-gate" aria-labelledby="admin-auth-heading">
-            <div className="panel-header">
-              <div>
-                <h2 id="admin-auth-heading">Admin Authentication Required</h2>
-                <p className="panel-subtitle">
-                  Protected by role-based access control (UserRole.ADMIN)
-                </p>
-              </div>
-            </div>
+                <div className="kpi-card">
+                  <div className="kpi-label">Stored snaps</div>
+                  <div className="kpi-value">
+                    {data.content_stats.totals.snaps.toLocaleString()}
+                  </div>
+                  <div className="kpi-meta">
+                    {data.content_stats.totals.articles.toLocaleString()} articles indexed
+                  </div>
+                </div>
 
-            <form onSubmit={handleAuthSubmit}>
-              <div className="form-field">
-                <label htmlFor="admin-jwt-input">Admin Bearer Token (JWT)</label>
-                <span id="admin-jwt-hint" className="form-hint">
-                  Paste an access token belonging to an admin user to load pipeline telemetry.
-                </span>
-                <input
-                  id="admin-jwt-input"
-                  type="password"
-                  className="text-input"
-                  aria-describedby="admin-jwt-hint"
-                  autoComplete="off"
-                  required
-                  value={tokenDraft}
-                  onChange={(e) => setTokenDraft(e.target.value)}
+                <div className="kpi-card">
+                  <div className="kpi-label">Pipeline failures</div>
+                  <div className="kpi-value">{data.error_log.total_recorded}</div>
+                  <div className="kpi-meta">
+                    {data.error_log.sources_affected} source(s) affected ·{" "}
+                    {data.rejected_summary.total} quality rejections
+                  </div>
+                </div>
+              </section>
+
+              <div className="telemetry-hero-grid">
+                <ThroughputChart
+                  throughput={data.throughput}
+                  selectedHours={hours}
+                  onChangeHours={(nextHours) => setHours(nextHours)}
                 />
-              </div>
-              <button type="submit" className="btn-primary">
-                Unlock Admin Dashboard
-              </button>
-            </form>
-          </section>
-        ) : data ? (
-          <>
-            <section className="kpi-grid" aria-label="Pipeline key metrics">
-              <div className="kpi-card">
-                <div className="kpi-label">Sources Healthy</div>
-                <div className="kpi-value">
-                  {data.source_health.summary.healthy_sources} /{" "}
-                  {data.source_health.summary.total_sources}
-                </div>
-                <div className="kpi-meta">
-                  {data.source_health.summary.unhealthy_sources} unhealthy ·{" "}
-                  {data.source_health.summary.degraded_sources} degraded
-                </div>
+                <SystemHealthPanel systemHealth={data.system_health} />
               </div>
 
-              <div className="kpi-card">
-                <div className="kpi-label">Articles ({hours}h Window)</div>
-                <div className="kpi-value">
-                  {data.throughput.total_articles.toLocaleString()}
-                </div>
-                <div className="kpi-meta">
-                  Avg {data.throughput.avg_per_hour}/hr · Peak {data.throughput.peak_per_hour}/hr
-                </div>
-              </div>
+              <ContentStatsPanel stats={data.content_stats} />
 
-              <div className="kpi-card">
-                <div className="kpi-label">Total Stored Snaps</div>
-                <div className="kpi-value">
-                  {data.content_stats.totals.snaps.toLocaleString()}
-                </div>
-                <div className="kpi-meta">
-                  {data.content_stats.totals.articles.toLocaleString()} total articles indexed
-                </div>
-              </div>
+              <SourceHealthTable sources={data.source_health.sources} />
 
-              <div className="kpi-card">
-                <div className="kpi-label">Recent Failures</div>
-                <div className="kpi-value">{data.error_log.total_recorded}</div>
-                <div className="kpi-meta">
-                  {data.error_log.sources_affected} source(s) affected ·{" "}
-                  {data.rejected_summary.total} quality rejections
+              <ErrorLogPanel
+                errorLog={data.error_log}
+                onClearErrors={handleClearErrors}
+                clearing={clearingErrors}
+              />
+            </>
+          ) : (
+            <section className="kpi-grid" aria-label="Loading pipeline telemetry">
+              {[0, 1, 2, 3].map((slot) => (
+                <div key={slot} className="kpi-card">
+                  <div className="skeleton-block" style={{ inlineSize: "96px", blockSize: "14px" }} />
+                  <div className="skeleton-block" style={{ inlineSize: "120px", blockSize: "30px" }} />
+                  <div className="skeleton-block" style={{ inlineSize: "150px", blockSize: "12px" }} />
                 </div>
-              </div>
+              ))}
             </section>
-
-            <SourceHealthTable sources={data.source_health.sources} />
-
-            <ThroughputChart
-              throughput={data.throughput}
-              selectedHours={hours}
-              onChangeHours={(nextHours) => setHours(nextHours)}
-            />
-
-            <ContentStatsPanel stats={data.content_stats} />
-
-            <SystemHealthPanel systemHealth={data.system_health} />
-
-            <ErrorLogPanel
-              errorLog={data.error_log}
-              onClearErrors={handleClearErrors}
-              clearing={clearingErrors}
-            />
-          </>
-        ) : (
-          <section className="panel">
-            <p className="panel-subtitle">Loading admin telemetry...</p>
-          </section>
-        )}
-      </main>
-    </>
+          )}
+        </main>
+      </div>
+    </div>
   );
 };
 
