@@ -12,6 +12,7 @@ import ArticleDetailScreen from '../screens/ArticleDetailScreen';
 import LanguagePickerScreen from '../screens/LanguagePickerScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import HistoryScreen from '../screens/HistoryScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 import { colors, typography } from '../theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -62,6 +63,14 @@ export const StackNavigator: React.FC = () => {
         component={HistoryScreen}
         options={{
           title: 'Reading history',
+          headerBackTitle: 'Profile',
+        }}
+      />
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{
+          title: 'Notifications',
           headerBackTitle: 'Profile',
         }}
       />

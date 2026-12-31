@@ -19,6 +19,7 @@ export type RootStackParamList = {
   LanguagePicker: undefined;
   Settings: undefined;
   History: undefined;
+  Notifications: undefined;
   Login: undefined;
   Onboarding: undefined;
 };

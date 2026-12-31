@@ -147,6 +147,20 @@ export const ProfileScreen: React.FC = () => {
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </View>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.menuItem, styles.menuBorderTop]}
+          onPress={() => navigation.navigate('Notifications')}
+          activeOpacity={0.75}
+        >
+          <View style={styles.menuLeft}>
+            <View style={styles.iconBox}>
+              <Ionicons name="notifications-outline" size={18} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.menuText}>Notifications</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        </TouchableOpacity>
       </View>
 
       {/* Preferences & Settings */}
