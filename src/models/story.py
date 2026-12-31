@@ -21,7 +21,12 @@ class Story(Base, TimestampMixin):
     )
     primary_article_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("articles.id", ondelete="SET NULL"),
+        ForeignKey(
+            "articles.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_stories_primary_article_id",
+        ),
         nullable=True,
     )
 

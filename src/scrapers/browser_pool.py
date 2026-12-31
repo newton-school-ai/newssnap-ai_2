@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from playwright.async_api import Browser, Page, Playwright, async_playwright
-from playwright_stealth import stealth
+from playwright_stealth import Stealth
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +74,7 @@ class BrowserPool:
         user_agent = self.get_random_user_agent()
         context = await browser.new_context(user_agent=user_agent)
         page = await context.new_page()
-        await stealth(page)
+        await Stealth().apply_stealth_async(page)
         try:
             yield page
         finally:
