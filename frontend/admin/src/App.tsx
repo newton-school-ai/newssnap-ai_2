@@ -3,10 +3,12 @@ import {
   AdminApiError,
   clearPipelineErrors,
   fetchAdminDashboard,
+  fetchPublicDemoOverlay,
   getStoredAdminToken,
   saveAdminToken,
   triggerScrapeCycle,
 } from "./api";
+import { buildDemoDashboard } from "./demoData";
 import { ContentStatsPanel } from "./components/ContentStatsPanel";
 import { ErrorLogPanel } from "./components/ErrorLogPanel";
 import {
@@ -51,6 +53,8 @@ export const App: React.FC = () => {
   const [data, setData] = useState<AdminDashboardResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [demoMode, setDemoMode] = useState<boolean>(false);
   const [authRequired, setAuthRequired] = useState<boolean>(() => !getStoredAdminToken());
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState<boolean>(true);
   const [secondsLeft, setSecondsLeft] = useState<number>(AUTO_REFRESH_SECONDS);
@@ -106,21 +110,47 @@ export const App: React.FC = () => {
     []
   );
 
+  const loadDemoDashboard = useCallback(async (lookbackHours: number) => {
+    setError(null);
+    setData(buildDemoDashboard(lookbackHours));
+    setSecondsLeft(AUTO_REFRESH_SECONDS);
+    setLastUpdated(
+      new Date().toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    );
+
+    const overlay = await fetchPublicDemoOverlay();
+    if (overlay.cacheMode || (overlay.liveSources && overlay.liveSources.length > 0)) {
+      setData(buildDemoDashboard(lookbackHours, overlay));
+    }
+  }, []);
+
   useEffect(() => {
+    if (demoMode) {
+      void loadDemoDashboard(hours);
+      return;
+    }
     if (token.trim()) {
       void loadDashboard(token, hours);
     }
-  }, [token, hours, loadDashboard]);
+  }, [demoMode, token, hours, loadDashboard, loadDemoDashboard]);
 
   useEffect(() => {
-    if (!autoRefreshEnabled || authRequired || !token.trim()) {
+    if (!autoRefreshEnabled || authRequired || (!demoMode && !token.trim())) {
       return undefined;
     }
 
     const intervalId = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
-          void loadDashboard(token, hours);
+          if (demoMode) {
+            void loadDemoDashboard(hours);
+          } else {
+            void loadDashboard(token, hours);
+          }
           return AUTO_REFRESH_SECONDS;
         }
         return prev - 1;
@@ -128,12 +158,21 @@ export const App: React.FC = () => {
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [autoRefreshEnabled, authRequired, token, hours, loadDashboard]);
+  }, [autoRefreshEnabled, authRequired, demoMode, token, hours, loadDashboard, loadDemoDashboard]);
 
   const handleAuthSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     saveAdminToken(tokenDraft);
+    setDemoMode(false);
+    setNotice(null);
     setToken(tokenDraft.trim());
+    setAuthRequired(false);
+  };
+
+  const handleEnterDemo = () => {
+    setError(null);
+    setNotice(null);
+    setDemoMode(true);
     setAuthRequired(false);
   };
 
@@ -141,12 +180,18 @@ export const App: React.FC = () => {
     saveAdminToken("");
     setToken("");
     setTokenDraft("");
+    setDemoMode(false);
+    setNotice(null);
     setData(null);
     setError(null);
     setAuthRequired(true);
   };
 
   const handleTriggerScrape = async () => {
+    if (demoMode) {
+      setNotice("Read-only demo preview: sign in with an admin JWT to trigger a live scrape cycle.");
+      return;
+    }
     if (!token.trim()) return;
     setTriggering(true);
     try {
@@ -160,6 +205,10 @@ export const App: React.FC = () => {
   };
 
   const handleClearErrors = async () => {
+    if (demoMode) {
+      setNotice("Read-only demo preview: sign in with an admin JWT to clear pipeline error logs.");
+      return;
+    }
     if (!token.trim()) return;
     setClearingErrors(true);
     try {
@@ -240,10 +289,20 @@ export const App: React.FC = () => {
                 Stored locally in browser storage for authenticated dashboard requests
               </span>
             </div>
-            <button type="submit" className="btn-primary" style={{ inlineSize: "100%" }}>
-              <KeyIcon />
-              <span>Open console</span>
-            </button>
+            <div className="auth-actions">
+              <button type="submit" className="btn-primary" style={{ inlineSize: "100%" }}>
+                <KeyIcon />
+                <span>Open console</span>
+              </button>
+              <button
+                type="button"
+                style={{ inlineSize: "100%" }}
+                onClick={handleEnterDemo}
+              >
+                <ChartIcon />
+                <span>Preview live demo</span>
+              </button>
+            </div>
           </form>
         </section>
       </main>
@@ -333,7 +392,7 @@ export const App: React.FC = () => {
           <div className="sidebar-actions">
             <button type="button" onClick={handleSignOut}>
               <LogOutIcon />
-              <span>Sign out</span>
+              <span>{demoMode ? "Admin sign in" : "Sign out"}</span>
             </button>
             <button
               type="button"
@@ -356,9 +415,7 @@ export const App: React.FC = () => {
               <div className="page-meta">
                 <span className={`live-dot${autoRefreshEnabled ? "" : " is-paused"}`} aria-hidden="true" />
                 <span>
-                  {autoRefreshEnabled
-                    ? `Live sync in ${secondsLeft}s`
-                    : "Sync paused"}
+                  {demoMode ? "Demo preview · Read-only" : autoRefreshEnabled ? `Live sync in ${secondsLeft}s` : "Sync paused"}
                   {lastUpdated ? ` · Last updated ${lastUpdated}` : ""}
                 </span>
               </div>
@@ -376,7 +433,9 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => void loadDashboard(token, hours)}
+                onClick={() =>
+                  void (demoMode ? loadDemoDashboard(hours) : loadDashboard(token, hours))
+                }
               >
                 <RefreshIcon />
                 <span>{loading ? "Syncing" : "Refresh"}</span>
@@ -395,6 +454,18 @@ export const App: React.FC = () => {
         </header>
 
         <main className="dashboard-main">
+          {demoMode && (
+            <div className="info-banner" role="status">
+              <span>
+                {notice ??
+                  "Viewing read-only demo telemetry synced with live backend source registry. Sign in with an admin JWT for live pipeline controls."}
+              </span>
+              <button type="button" className="filter-pill" onClick={handleSignOut}>
+                Sign in with JWT
+              </button>
+            </div>
+          )}
+
           {error && (
             <div className="alert-banner" role="alert">
               <AlertIcon />

@@ -996,6 +996,26 @@ th:not([aria-sort]) .sort-indicator::after {
   font-weight: 500;
 }
 
+.info-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* Skeleton Loader */
 .skeleton-block {
   border-radius: var(--radius-control);
