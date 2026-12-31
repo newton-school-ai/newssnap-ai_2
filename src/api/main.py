@@ -9,6 +9,7 @@ from src.api.categories import router as categories_router
 from src.api.comments import router as comments_router
 from src.api.feed import router as feed_router
 from src.api.interactions import router as interactions_router
+from src.api.notifications import router as notifications_router
 from src.api.search import router as search_router
 from src.api.sources import router as sources_router
 from src.api.stories import router as stories_router
@@ -42,6 +43,7 @@ app.include_router(interactions_router)
 app.include_router(comments_router)
 app.include_router(categories_router)
 app.include_router(trending_router)
+app.include_router(notifications_router)
 
 
 @app.get("/health")
