@@ -1,16 +1,24 @@
 /**
- * NewsSnap AI - Interaction Bar Component
- * Anchored action bar featuring Like, Bookmark, Share, and Read Full Story buttons.
+ * NewsSnap AI - Interaction Bar Component (Issue 26 & Issue 28)
+ * Quiet paper chrome with uniform 18px icons, tabular counts,
+ * animated social actions, and a concise Full Story action.
  */
 
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+
+import LikeButton from './LikeButton';
+import BookmarkButton from './BookmarkButton';
+import ShareButton from './ShareButton';
+import { formatInteractionCount as formatCount } from '../hooks/useInteractions';
 import { colors, typography, spacing, borderRadius } from '../theme';
 
 export interface InteractionBarProps {
   snapId: string;
   articleId: string;
+  title?: string;
+  summary?: string;
   likes: number;
   comments: number;
   shares: number;
@@ -20,19 +28,16 @@ export interface InteractionBarProps {
   onToggleLike: () => void;
   onToggleBookmark: () => void;
   onShare: () => void;
+  onOpenComments?: () => void;
   onReadMore?: () => void;
 }
 
-const formatCount = (count: number): string => {
-  if (!count || count <= 0) return '0';
-  if (count >= 1000) {
-    return `${(count / 1000).toFixed(1)}k`;
-  }
-  return String(count);
-};
-
 export const InteractionBar: React.FC<InteractionBarProps> = ({
+  articleId,
+  title,
+  summary,
   likes,
+  comments,
   shares,
   bookmarks,
   isLiked,
@@ -40,75 +45,55 @@ export const InteractionBar: React.FC<InteractionBarProps> = ({
   onToggleLike,
   onToggleBookmark,
   onShare,
+  onOpenComments,
   onReadMore,
 }) => {
   return (
     <View style={styles.container}>
-      {/* Like Button */}
-      <TouchableOpacity
-        style={styles.actionButton}
-        onPress={onToggleLike}
-        activeOpacity={0.7}
-        accessibilityLabel="Like snap"
-      >
-        <Ionicons
-          name={isLiked ? 'heart' : 'heart-outline'}
-          size={24}
-          color={isLiked ? colors.error : colors.textSecondary}
+      <View style={styles.socialGroup}>
+        <LikeButton
+          isLiked={isLiked}
+          count={likes}
+          onPress={onToggleLike}
         />
-        <Text
-          style={[
-            styles.countText,
-            isLiked && { color: colors.error, fontWeight: typography.fontWeights.semiBold },
-          ]}
-        >
-          {formatCount(likes)}
-        </Text>
-      </TouchableOpacity>
 
-      {/* Bookmark Button */}
-      <TouchableOpacity
-        style={styles.actionButton}
-        onPress={onToggleBookmark}
-        activeOpacity={0.7}
-        accessibilityLabel="Bookmark snap"
-      >
-        <Ionicons
-          name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
-          size={24}
-          color={isBookmarked ? colors.primary : colors.textSecondary}
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={onOpenComments}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Open comments"
+        >
+          <View style={styles.iconBox}>
+            <Ionicons name="chatbubble-outline" size={18} color={colors.textSecondary} />
+          </View>
+          <Text style={styles.countText}>{formatCount(comments)}</Text>
+        </TouchableOpacity>
+
+        <BookmarkButton
+          isBookmarked={isBookmarked}
+          count={bookmarks}
+          onPress={onToggleBookmark}
         />
-        <Text
-          style={[
-            styles.countText,
-            isBookmarked && { color: colors.primary, fontWeight: typography.fontWeights.semiBold },
-          ]}
-        >
-          {formatCount(bookmarks)}
-        </Text>
-      </TouchableOpacity>
 
-      {/* Share Button */}
-      <TouchableOpacity
-        style={styles.actionButton}
-        onPress={onShare}
-        activeOpacity={0.7}
-        accessibilityLabel="Share snap"
-      >
-        <Ionicons name="share-social-outline" size={24} color={colors.textSecondary} />
-        <Text style={styles.countText}>{formatCount(shares)}</Text>
-      </TouchableOpacity>
+        <ShareButton
+          articleId={articleId}
+          title={title}
+          summary={summary}
+          count={shares}
+          onPress={onShare}
+        />
+      </View>
 
-      {/* Read More Button */}
       {onReadMore && (
         <TouchableOpacity
           style={styles.readMoreButton}
           onPress={onReadMore}
           activeOpacity={0.8}
-          accessibilityLabel="Read full article"
+          accessibilityLabel="Read full story"
         >
-          <Text style={styles.readMoreText}>Full Story</Text>
-          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+          <Text style={styles.readMoreText}>Full story</Text>
+          <Ionicons name="chevron-forward" size={14} color={colors.textPrimary} />
         </TouchableOpacity>
       )}
     </View>
@@ -120,39 +105,51 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
+  },
+  socialGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
+  iconBox: {
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   countText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: typography.fontSizes.xs,
     color: colors.textSecondary,
-    marginLeft: 6,
-    fontWeight: typography.fontWeights.medium,
+    marginLeft: spacing.sm,
+    fontWeight: typography.fontWeights.regular,
+    fontVariant: ['tabular-nums'],
   },
   readMoreButton: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.cardAlt,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: borderRadius.full,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.base,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.divider,
+    gap: spacing.xs,
   },
   readMoreText: {
     fontSize: typography.fontSizes.xs,
-    color: colors.primary,
-    fontWeight: typography.fontWeights.semiBold,
-    marginRight: 2,
+    color: colors.textPrimary,
+    fontWeight: typography.fontWeights.medium,
   },
 });
 
