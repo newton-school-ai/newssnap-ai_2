@@ -26,8 +26,8 @@ import { RootNavigationProp } from '../navigation/types';
 import { colors, typography, spacing, borderRadius } from '../theme';
 
 export const SearchScreen: React.FC = () => {
-  const navigation = useNavigation<RootNavigationProp>();
   const { t } = useLanguage();
+  const navigation = useNavigation<RootNavigationProp>();
 
   const {
     query,
@@ -147,7 +147,7 @@ export const SearchScreen: React.FC = () => {
             headerTitle={
               selectedCategory
                 ? `Top in ${selectedCategory.toUpperCase()}`
-                : '🔥 Trending Stories'
+                : 'Trending Stories'
             }
             emptyMessage="No trending stories found"
             ListHeaderComponent={renderHeader()}
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: borderRadius.full,
     paddingLeft: 10,
