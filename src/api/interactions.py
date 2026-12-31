@@ -25,6 +25,7 @@ from src.config.database import get_db
 from src.models.article import Article
 from src.models.interaction import Comment, Interaction, InteractionType
 from src.models.user import User
+from src.utils.cache import invalidate_feed_cache, invalidate_trending_cache
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +116,8 @@ def toggle_like(
     if existing_like:
         db.delete(existing_like)
         db.commit()
+        invalidate_feed_cache(str(current_user.id))
+        invalidate_trending_cache()
         counts = _get_article_counts(db, article.id)
         return {
             "status": "unliked",
@@ -130,6 +133,8 @@ def toggle_like(
         )
         db.add(new_like)
         db.commit()
+        invalidate_feed_cache(str(current_user.id))
+        invalidate_trending_cache()
         counts = _get_article_counts(db, article.id)
         return {
             "status": "liked",
@@ -205,6 +210,8 @@ def track_share(
     )
     db.add(share_event)
     db.commit()
+    invalidate_feed_cache(str(current_user.id))
+    invalidate_trending_cache()
 
     counts = _get_article_counts(db, article.id)
     return {

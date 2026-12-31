@@ -1,0 +1,56 @@
+# NewsSnap AI - Lean Production Runtime Dependencies (< 500MB Docker image)
+# Heavy offline ML models (sentence-transformers/PyTorch CUDA) and dev/test tools excluded.
+
+# Web Framework
+fastapi==0.115.0
+uvicorn[standard]==0.30.0
+python-multipart==0.0.9
+websockets==12.0
+
+# Database
+sqlalchemy==2.0.35
+alembic==1.13.2
+psycopg2-binary==2.9.9
+asyncpg==0.29.0
+
+# Redis
+redis==5.0.8
+
+# Agent Orchestration
+langgraph>=0.2.0
+langchain-groq>=0.2.0
+langchain-core>=0.3.0
+
+# News Scraping & Parsing (RSS + Static + Playwright client bindings)
+playwright==1.47.0
+playwright-stealth==1.0.6
+beautifulsoup4==4.12.3
+httpx==0.27.2
+feedparser==6.0.11
+
+# Lightweight Numerical & Recommendation Stack
+numpy==1.26.4
+scipy==1.14.1
+scikit-learn==1.5.2
+implicit==0.7.2
+
+# Image Processing
+Pillow==10.4.0
+
+# Search
+meilisearch==0.31.0
+
+# Auth
+python-jose[cryptography]==3.3.0
+google-auth==2.34.0
+google-auth-oauthlib==1.2.1
+passlib[bcrypt]==1.7.4
+
+# Scheduling & Push Notifications
+APScheduler==3.10.4
+firebase-admin==6.5.0
+
+# Configuration
+python-dotenv==1.0.1
+pydantic==2.9.0
+pydantic-settings==2.5.0

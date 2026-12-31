@@ -112,6 +112,17 @@ class Settings(BaseSettings):
     CLEANUP_MINUTE_IST: int = 0
     SNAPS_IMAGE_DIR: str = "data/snaps"
 
+    # Caching & Performance (Issue 33)
+    FEED_CACHE_TTL_SECONDS: int = 300
+    SEARCH_CACHE_TTL_SECONDS: int = 120
+    CATEGORIES_CACHE_TTL_SECONDS: int = 300
+
+    # Rate Limiting & CORS (Issue 33)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_REQUESTS_PER_MINUTE: int = 100
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
+    ALLOWED_ORIGINS: list[str] = ["*"]
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @model_validator(mode="after")

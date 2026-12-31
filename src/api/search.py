@@ -19,9 +19,15 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from src.config.database import get_db
+from src.config.settings import settings
 from src.models.article import Article
 from src.models.snap import Snap
 from src.search.meilisearch_client import meilisearch_client
+from src.utils.cache import (
+    build_search_cache_key,
+    get_cached_search,
+    set_cached_search,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +148,7 @@ def search_articles(
     """
     query_str = (q or "").strip()
     target_language = language.lower().strip() or "en"
+    req_start = time.perf_counter()
 
     # Support page query param as alternative to offset
     resolved_offset = offset
@@ -149,6 +156,24 @@ def search_articles(
         resolved_offset = (page - 1) * limit
 
     resolved_page = (resolved_offset // limit) + 1
+
+    # Check Redis cache first for sub-50ms search responses
+    cache_key = build_search_cache_key(
+        query=query_str,
+        language=target_language,
+        category=category,
+        source=source,
+        start_date=start_date,
+        end_date=end_date,
+        limit=limit,
+        offset=resolved_offset,
+    )
+    cached_payload = get_cached_search(cache_key)
+    if cached_payload is not None:
+        cached_copy = dict(cached_payload)
+        cached_copy["cached"] = True
+        cached_copy["processing_time_ms"] = round((time.perf_counter() - req_start) * 1000, 2)
+        return cached_copy
 
     try:
         # Check Meilisearch health and search
@@ -212,7 +237,7 @@ def search_articles(
                     facet_dist = fallback["facets"]
                     proc_time = fallback["processing_time_ms"]
 
-            return {
+            payload = {
                 "query": query_str,
                 "language": target_language,
                 "total": total,
@@ -221,12 +246,15 @@ def search_articles(
                 "page": resolved_page,
                 "total_pages": math.ceil(total / limit) if limit > 0 else 1,
                 "processing_time_ms": proc_time,
+                "cached": False,
                 "results": formatted_results,
                 "facets": {
                     "category": facet_dist.get("category", {}),
                     "source": facet_dist.get("source", {}),
                 },
             }
+            set_cached_search(cache_key, payload, ttl=settings.SEARCH_CACHE_TTL_SECONDS)
+            return payload
 
     except Exception as e:
         logger.warning(f"Meilisearch query failed, falling back to database: {e}")
@@ -243,7 +271,7 @@ def search_articles(
     )
 
     total = fallback_data["total"]
-    return {
+    fallback_payload = {
         "query": query_str,
         "language": target_language,
         "total": total,
@@ -252,6 +280,9 @@ def search_articles(
         "page": resolved_page,
         "total_pages": math.ceil(total / limit) if limit > 0 else 1,
         "processing_time_ms": fallback_data["processing_time_ms"],
+        "cached": False,
         "results": fallback_data["results"],
         "facets": fallback_data["facets"],
     }
+    set_cached_search(cache_key, fallback_payload, ttl=settings.SEARCH_CACHE_TTL_SECONDS)
+    return fallback_payload
